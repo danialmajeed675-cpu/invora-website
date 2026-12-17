@@ -333,53 +333,60 @@ class InvitationMusicEngine {
   private step = 0;
   private isPlaying = false;
   private isMuted = false;
-  private baseVolume = 0.34;
+  private baseVolume = 0.28;
 
   private createReverbIR(ctx: AudioContext): AudioBuffer {
-    const duration = 2.1;
+    const duration = 1.65;
     const length = Math.floor(ctx.sampleRate * duration);
     const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch += 1) {
       const data = impulse.getChannelData(ch);
+      let lp = 0;
       for (let i = 0; i < length; i += 1) {
-        const decay = Math.pow(1 - i / length, 2.7);
-        data[i] = (Math.random() * 2 - 1) * decay;
+        const decay = Math.pow(1 - i / length, 3.2);
+        const white = Math.random() * 2 - 1;
+        // 1-pole low-pass smoothing eliminates static hiss & crackling in reverb tail
+        lp = lp * 0.78 + white * 0.22;
+        data[i] = lp * decay * 0.24;
       }
     }
     return impulse;
   }
 
   private createNoiseBuffer(ctx: AudioContext): AudioBuffer {
-    const length = Math.floor(ctx.sampleRate * 0.25);
+    const length = Math.floor(ctx.sampleRate * 0.18);
     const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < length; i += 1) {
-      data[i] = Math.random() * 2 - 1;
+      data[i] = (Math.random() * 2 - 1) * 0.45;
     }
     return buffer;
   }
 
   private ensureContext(volume = this.baseVolume) {
-    this.baseVolume = Math.min(1, Math.max(0.05, volume));
+    this.baseVolume = Math.min(0.65, Math.max(0.05, volume));
     if (!this.ctx) {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.ctx = new AudioCtx();
 
-      // Master compressor + gain for balanced, warm output
+      // Gentle mastering compressor + limiter for clean, distortion-free output
       const compressor = this.ctx.createDynamicsCompressor();
-      compressor.threshold.value = -16;
-      compressor.ratio.value = 3;
+      compressor.threshold.value = -14;
+      compressor.knee.value = 24;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.008;
+      compressor.release.value = 0.24;
 
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.isMuted ? 0 : this.baseVolume;
 
       this.dryBus = this.ctx.createGain();
-      this.dryBus.gain.value = 0.78;
+      this.dryBus.gain.value = 0.85;
 
       this.wetBus = this.ctx.createGain();
-      this.wetBus.gain.value = 0.36;
+      this.wetBus.gain.value = 0.22;
 
       const convolver = this.ctx.createConvolver();
       convolver.buffer = this.createReverbIR(this.ctx);
@@ -395,7 +402,7 @@ class InvitationMusicEngine {
       this.masterGain.gain.setTargetAtTime(
         this.isMuted ? 0 : this.baseVolume,
         this.ctx.currentTime,
-        0.04,
+        0.05,
       );
     }
     if (this.ctx.state === 'suspended') {
@@ -403,44 +410,45 @@ class InvitationMusicEngine {
     }
   }
 
-  private connectOutput(node: AudioNode, wetAmount = 0.45) {
+  private connectOutput(node: AudioNode, wetAmount = 0.28) {
     if (!this.dryBus || !this.wetBus) return;
     node.connect(this.dryBus);
     if (wetAmount > 0 && this.ctx) {
       const send = this.ctx.createGain();
-      send.gain.value = wetAmount;
+      send.gain.value = Math.min(0.4, wetAmount);
       node.connect(send);
       send.connect(this.wetBus);
     }
   }
 
-  private playWarmChordBed(notes: number[], durationSec: number, gainLevel = 0.085) {
+  private playWarmChordBed(notes: number[], durationSec: number, gainLevel = 0.04) {
     if (!this.ctx) return;
-    const now = this.ctx.currentTime;
+    const now = this.ctx.currentTime + 0.025;
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(680, now);
-    filter.frequency.linearRampToValueAtTime(1050, now + durationSec * 0.45);
-    filter.frequency.linearRampToValueAtTime(580, now + durationSec);
+    filter.Q.value = 0.6;
+    filter.frequency.setValueAtTime(520, now);
+    filter.frequency.linearRampToValueAtTime(840, now + durationSec * 0.45);
+    filter.frequency.linearRampToValueAtTime(480, now + durationSec);
 
     const env = this.ctx.createGain();
     env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(gainLevel, now + Math.min(0.65, durationSec * 0.25));
-    env.gain.setValueAtTime(gainLevel * 0.85, now + durationSec * 0.65);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec + 0.15);
+    env.gain.linearRampToValueAtTime(gainLevel, now + Math.min(0.7, durationSec * 0.25));
+    env.gain.setValueAtTime(gainLevel * 0.8, now + durationSec * 0.65);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec + 0.12);
 
     filter.connect(env);
-    this.connectOutput(env, 0.55);
+    this.connectOutput(env, 0.35);
 
     notes.forEach((freq, idx) => {
       if (!this.ctx) return;
       const osc = this.ctx.createOscillator();
-      osc.type = idx === 0 ? 'sine' : 'triangle';
+      osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now);
-      osc.detune.setValueAtTime(idx % 2 === 0 ? -4 : 4, now);
+      osc.detune.setValueAtTime(idx % 2 === 0 ? -3 : 3, now);
       osc.connect(filter);
       osc.start(now);
-      osc.stop(now + durationSec + 0.2);
+      osc.stop(now + durationSec + 0.18);
     });
   }
 
@@ -451,192 +459,189 @@ class InvitationMusicEngine {
     filterHz: number,
   ) {
     if (!this.ctx || freq <= 0) return;
-    const now = this.ctx.currentTime;
+    const now = this.ctx.currentTime + 0.025;
 
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.Q.value = instrument === 'sitar-harp' ? 2.4 : 0.9;
+    filter.Q.value = 0.7;
 
     const env = this.ctx.createGain();
     env.gain.setValueAtTime(0.0001, now);
 
     if (instrument === 'sitar-harp') {
-      // Plucked royal sitar/santoor shimmer with gentle pitch bloom
-      filter.frequency.setValueAtTime(filterHz * 1.4, now);
-      filter.frequency.exponentialRampToValueAtTime(620, now + durationSec);
+      filter.frequency.setValueAtTime(Math.min(2200, filterHz), now);
+      filter.frequency.exponentialRampToValueAtTime(520, now + durationSec);
 
       const mainOsc = this.ctx.createOscillator();
       mainOsc.type = 'triangle';
-      mainOsc.frequency.setValueAtTime(freq * 0.992, now);
-      mainOsc.frequency.exponentialRampToValueAtTime(freq, now + 0.045);
+      mainOsc.frequency.setValueAtTime(freq * 0.996, now);
+      mainOsc.frequency.exponentialRampToValueAtTime(freq, now + 0.035);
 
       const overOsc = this.ctx.createOscillator();
-      overOsc.type = 'sawtooth';
+      overOsc.type = 'sine';
       overOsc.frequency.setValueAtTime(freq * 2, now);
       const overGain = this.ctx.createGain();
-      overGain.gain.setValueAtTime(0.14, now);
-      overGain.gain.exponentialRampToValueAtTime(0.008, now + durationSec * 0.65);
+      overGain.gain.setValueAtTime(0.08, now);
+      overGain.gain.exponentialRampToValueAtTime(0.004, now + durationSec * 0.55);
 
-      env.gain.linearRampToValueAtTime(0.24, now + 0.015);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * 1.45);
+      env.gain.linearRampToValueAtTime(0.125, now + 0.025);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * 1.35);
 
       mainOsc.connect(filter);
       overOsc.connect(overGain);
       overGain.connect(filter);
       filter.connect(env);
-      this.connectOutput(env, 0.52);
+      this.connectOutput(env, 0.34);
 
       mainOsc.start(now);
       overOsc.start(now);
-      mainOsc.stop(now + durationSec * 1.5);
-      overOsc.stop(now + durationSec * 1.5);
+      mainOsc.stop(now + durationSec * 1.4);
+      overOsc.stop(now + durationSec * 1.4);
       return;
     }
 
     if (instrument === 'velvet-piano' || instrument === 'lounge') {
-      filter.frequency.setValueAtTime(filterHz, now);
-      filter.frequency.exponentialRampToValueAtTime(750, now + durationSec * 1.2);
+      filter.frequency.setValueAtTime(Math.min(1800, filterHz), now);
+      filter.frequency.exponentialRampToValueAtTime(600, now + durationSec * 1.15);
 
       const osc1 = this.ctx.createOscillator();
-      osc1.type = 'triangle';
+      osc1.type = 'sine';
       osc1.frequency.setValueAtTime(freq, now);
 
       const osc2 = this.ctx.createOscillator();
-      osc2.type = 'sine';
+      osc2.type = 'triangle';
       osc2.frequency.setValueAtTime(freq * 2, now);
       const g2 = this.ctx.createGain();
-      g2.gain.setValueAtTime(0.18, now);
-      g2.gain.exponentialRampToValueAtTime(0.01, now + durationSec * 0.6);
+      g2.gain.setValueAtTime(0.09, now);
+      g2.gain.exponentialRampToValueAtTime(0.004, now + durationSec * 0.5);
 
-      env.gain.linearRampToValueAtTime(0.23, now + 0.012);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * 1.35);
+      env.gain.linearRampToValueAtTime(0.12, now + 0.022);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * 1.25);
 
       osc1.connect(filter);
       osc2.connect(g2);
       g2.connect(filter);
       filter.connect(env);
-      this.connectOutput(env, 0.45);
+      this.connectOutput(env, 0.3);
 
       osc1.start(now);
       osc2.start(now);
-      osc1.stop(now + durationSec * 1.4);
-      osc2.stop(now + durationSec * 1.4);
+      osc1.stop(now + durationSec * 1.3);
+      osc2.stop(now + durationSec * 1.3);
       return;
     }
 
     if (instrument === 'strings') {
-      filter.frequency.setValueAtTime(filterHz, now);
+      filter.frequency.setValueAtTime(Math.min(1450, filterHz), now);
       const oscA = this.ctx.createOscillator();
       const oscB = this.ctx.createOscillator();
-      oscA.type = 'sawtooth';
-      oscB.type = 'triangle';
+      oscA.type = 'triangle';
+      oscB.type = 'sine';
       oscA.frequency.setValueAtTime(freq, now);
       oscB.frequency.setValueAtTime(freq, now);
-      oscA.detune.setValueAtTime(-6, now);
-      oscB.detune.setValueAtTime(6, now);
+      oscA.detune.setValueAtTime(-4, now);
+      oscB.detune.setValueAtTime(4, now);
 
-      env.gain.linearRampToValueAtTime(0.16, now + 0.14);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * 1.45);
+      env.gain.linearRampToValueAtTime(0.095, now + 0.14);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * 1.35);
 
       oscA.connect(filter);
       oscB.connect(filter);
       filter.connect(env);
-      this.connectOutput(env, 0.6);
+      this.connectOutput(env, 0.38);
 
       oscA.start(now);
       oscB.start(now);
-      oscA.stop(now + durationSec * 1.5);
-      oscB.stop(now + durationSec * 1.5);
+      oscA.stop(now + durationSec * 1.4);
+      oscB.stop(now + durationSec * 1.4);
       return;
     }
 
-    // Dholki-folk (shehnai/harmonium style) & marimba-chimes
-    filter.frequency.setValueAtTime(filterHz, now);
+    // Dholki-folk & marimba-chimes (pure rounded sine + soft bell overtone)
+    filter.frequency.setValueAtTime(Math.min(2200, filterHz), now);
     const osc = this.ctx.createOscillator();
-    osc.type = instrument === 'marimba-chimes' ? 'sine' : 'triangle';
+    osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, now);
 
     const sparkle = this.ctx.createOscillator();
     sparkle.type = 'sine';
-    sparkle.frequency.setValueAtTime(freq * (instrument === 'marimba-chimes' ? 3 : 2), now);
+    sparkle.frequency.setValueAtTime(freq * 2, now);
     const sg = this.ctx.createGain();
-    sg.gain.setValueAtTime(instrument === 'marimba-chimes' ? 0.12 : 0.16, now);
-    sg.gain.exponentialRampToValueAtTime(0.005, now + 0.18);
+    sg.gain.setValueAtTime(0.08, now);
+    sg.gain.exponentialRampToValueAtTime(0.004, now + 0.16);
 
-    env.gain.linearRampToValueAtTime(0.24, now + 0.014);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * 1.15);
+    env.gain.linearRampToValueAtTime(0.125, now + 0.022);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * 1.1);
 
     osc.connect(filter);
     sparkle.connect(sg);
     sg.connect(filter);
     filter.connect(env);
-    this.connectOutput(env, 0.36);
+    this.connectOutput(env, 0.25);
 
     osc.start(now);
     sparkle.start(now);
-    osc.stop(now + durationSec * 1.2);
-    sparkle.stop(now + durationSec * 1.2);
+    osc.stop(now + durationSec * 1.15);
+    sparkle.stop(now + durationSec * 1.15);
   }
 
   private playDholkiHit(stepInBar: number) {
     if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    // Classic 8-step Punjabi Keherwa/Dholki pattern: Dha (0), -, Ge (2), Na (3), Tin (4), -, Dhin (6), Na (7)
+    const now = this.ctx.currentTime + 0.025;
     if (stepInBar === 0 || stepInBar === 6) {
-      // Deep Bayan bass thump with upward skin bloom
       const osc = this.ctx.createOscillator();
       const env = this.ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(stepInBar === 0 ? 115 : 128, now);
-      osc.frequency.exponentialRampToValueAtTime(56, now + 0.16);
-      env.gain.setValueAtTime(0.001, now);
-      env.gain.linearRampToValueAtTime(0.32, now + 0.012);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+      osc.frequency.setValueAtTime(stepInBar === 0 ? 112 : 124, now);
+      osc.frequency.exponentialRampToValueAtTime(58, now + 0.14);
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.18, now + 0.015);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
       osc.connect(env);
-      this.connectOutput(env, 0.16);
+      this.connectOutput(env, 0.1);
       osc.start(now);
-      osc.stop(now + 0.26);
+      osc.stop(now + 0.22);
     }
 
     if (stepInBar === 2 || stepInBar === 3 || stepInBar === 4 || stepInBar === 7) {
-      // Crisp Dayan treble slap ("Na" / "Tin")
       const osc = this.ctx.createOscillator();
       const env = this.ctx.createGain();
-      osc.type = 'triangle';
-      const pitch = stepInBar === 4 ? 320 : 255;
-      osc.frequency.setValueAtTime(pitch * 1.25, now);
-      osc.frequency.exponentialRampToValueAtTime(pitch, now + 0.055);
-      env.gain.setValueAtTime(0.001, now);
-      env.gain.linearRampToValueAtTime(stepInBar === 4 ? 0.17 : 0.11, now + 0.006);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+      osc.type = 'sine';
+      const pitch = stepInBar === 4 ? 290 : 235;
+      osc.frequency.setValueAtTime(pitch * 1.2, now);
+      osc.frequency.exponentialRampToValueAtTime(pitch, now + 0.05);
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(stepInBar === 4 ? 0.09 : 0.06, now + 0.01);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
       osc.connect(env);
-      this.connectOutput(env, 0.2);
+      this.connectOutput(env, 0.12);
       osc.start(now);
-      osc.stop(now + 0.14);
+      osc.stop(now + 0.12);
     }
   }
 
   private playGhungrooShaker(accent: boolean) {
     if (!this.ctx || !this.noiseBuffer) return;
-    const now = this.ctx.currentTime;
+    const now = this.ctx.currentTime + 0.025;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
 
     const filter = this.ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.setValueAtTime(6200, now);
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(6800, now);
+    filter.Q.value = 1.5;
 
     const env = this.ctx.createGain();
     env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(accent ? 0.055 : 0.028, now + 0.008);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    env.gain.linearRampToValueAtTime(accent ? 0.026 : 0.014, now + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
 
     src.connect(filter);
     filter.connect(env);
-    this.connectOutput(env, 0.25);
+    this.connectOutput(env, 0.14);
 
     src.start(now);
-    src.stop(now + 0.1);
+    src.stop(now + 0.085);
   }
 
   public start(
@@ -661,34 +666,30 @@ class InvitationMusicEngine {
       const chordIdx = Math.floor(stepInLoop / 8) % cfg.chords.length;
       const stepInBar = stepInLoop % 8;
 
-      // 1. Lush chord accompaniment every 8 steps (1 bar)
       if (stepInBar === 0) {
-        this.playWarmChordBed(cfg.chords[chordIdx], (cfg.stepMs / 1000) * 7.8, 0.085);
+        this.playWarmChordBed(cfg.chords[chordIdx], (cfg.stepMs / 1000) * 7.8, 0.042);
       }
 
-      // 2. Soft rolled arpeggio bass on mid-bar (step 4)
       if (stepInBar === 4) {
         const chord = cfg.chords[chordIdx];
         this.playPluckOrLead(
           chord[1] || chord[0] * 1.5,
-          (cfg.stepMs / 1000) * 2.2,
+          (cfg.stepMs / 1000) * 2.1,
           'velvet-piano',
-          cfg.filterHz * 0.65,
+          cfg.filterHz * 0.6,
         );
       }
 
-      // 3. Expressive lead melody
       const melodyFreq = cfg.melody[stepInLoop];
       if (melodyFreq > 0) {
         this.playPluckOrLead(
           melodyFreq,
-          (cfg.stepMs / 1000) * 1.65,
+          (cfg.stepMs / 1000) * 1.55,
           cfg.instrument,
           cfg.filterHz,
         );
       }
 
-      // 4. Percussion: Dholki/Tabla or subtle ghungroo shimmer
       if (cfg.percussion === 'dholki') {
         this.playDholkiHit(stepInBar);
         if (stepInBar % 2 === 1) {
@@ -719,9 +720,88 @@ class InvitationMusicEngine {
       this.masterGain.gain.setTargetAtTime(
         muted ? 0 : this.baseVolume,
         this.ctx.currentTime,
-        0.04,
+        0.05,
       );
     }
+  }
+
+  /**
+   * Crystal-clear glass-bell "Ting!" sound for interactive petal plucking,
+   * diya lighting, sky lantern release, or birthday balloon pops.
+   */
+  public playTingBell(stepIndex = 0, category?: InvitationCategory) {
+    this.ensureContext();
+    const ctx = this.ctx;
+    if (!ctx || this.isMuted) return;
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+
+    const scale = [783.99, 880.0, 987.77, 1046.5, 1174.66, 1318.51, 1567.98];
+    const freq = scale[stepIndex % scale.length];
+    const now = ctx.currentTime + 0.01;
+
+    // Pure crystalline fundamental + gentle bell harmonic (zero harsh waves)
+    const fundamental = ctx.createOscillator();
+    fundamental.type = 'sine';
+    fundamental.frequency.setValueAtTime(freq, now);
+
+    const bellOvertone = ctx.createOscillator();
+    bellOvertone.type = 'sine';
+    bellOvertone.frequency.setValueAtTime(freq * 2.0, now);
+
+    const envMain = ctx.createGain();
+    envMain.gain.setValueAtTime(0.0001, now);
+    envMain.gain.linearRampToValueAtTime(0.16, now + 0.012);
+    envMain.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
+
+    const envOver = ctx.createGain();
+    envOver.gain.setValueAtTime(0.0001, now);
+    envOver.gain.linearRampToValueAtTime(0.055, now + 0.008);
+    envOver.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+
+    fundamental.connect(envMain);
+    bellOvertone.connect(envOver);
+    this.connectOutput(envMain, 0.25);
+    this.connectOutput(envOver, 0.25);
+
+    fundamental.start(now);
+    bellOvertone.start(now);
+    fundamental.stop(now + 1.0);
+    bellOvertone.stop(now + 0.5);
+
+    if (category === 'Mehndi') {
+      this.playDholkiHit(stepIndex % 2 === 0 ? 4 : 7);
+    }
+  }
+
+  public playUnlockFlourish(category?: InvitationCategory) {
+    this.ensureContext();
+    const ctx = this.ctx;
+    if (!ctx || this.isMuted) return;
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+
+    const notes =
+      category === 'Mehndi'
+        ? [523.25, 587.33, 659.25, 783.99, 1046.5]
+        : category === 'Birthday'
+          ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+          : [440, 554.37, 659.25, 880, 1108.73];
+
+    if (category === 'Mehndi') {
+      this.playDholkiHit(0);
+      window.setTimeout(() => this.playDholkiHit(4), 140);
+    }
+
+    notes.forEach((freq, idx) => {
+      window.setTimeout(() => {
+        if (!this.isMuted) {
+          this.playPluckOrLead(freq, 0.72, 'velvet-piano', 2200);
+        }
+      }, idx * 80);
+    });
   }
 
   public getPresetLabel(preset?: MusicPreset, category?: InvitationCategory): string {

@@ -5,7 +5,18 @@ import { formatPkr } from '../utils/api';
 import { musicEngine } from '../utils/musicEngine';
 import { AnimatedEnvelopeStage } from '../components/invitation/AnimatedEnvelopeStage';
 import { InvitationCardRenderer } from '../components/templates/InvitationCardRenderer';
-import { isMelaVideoStyle } from '../utils/melaArtworks';
+import { getTemplateSceneConfig, isMelaVideoStyle, type OpeningMechanism } from '../utils/melaArtworks';
+
+const OPENING_STYLE_LABELS: Record<OpeningMechanism, string> = {
+  'rose-pluck': 'Interactive Gulab Petal Plucking (6 Petals · Crystal Ting)',
+  'diya-circle': 'Interactive 5 Mehndi Diyas & Emerald Marigold Curtains',
+  'balloon-pop': 'Interactive 5 Balloon Pops & Confetti Burst',
+  'lantern-sky': 'Interactive 5 Glowing Sky Fanoos Lanterns',
+  'firework-launch': 'Interactive 4 Fireworks Sky-Rockets Launch',
+  'wax-seal': 'Royal Mughal Wax Seal & Silk Ribbons Reveal',
+  'iris-mandala': 'Rotating Shahi Shamsa Mandala & Bridal Veil Lift',
+  'ring-constellation': 'Interlocking Diamond Rings & Starlight Portal',
+};
 
 interface TemplatePreviewPageProps {
   template: InvitationTemplate | null;
@@ -203,7 +214,7 @@ export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
             <div className="flex items-center gap-2.5">
               <Sparkles className="w-4 h-4 text-[#B89352] shrink-0" />
               <span>
-                {isMelaVideoStyle(template.animationStyle) ? 'Video Experience:' : 'Wax-Seal Opening:'}{' '}
+                Opening Style: {OPENING_STYLE_LABELS[getTemplateSceneConfig(template).openingStyle]} ·{' '}
                 {ANIMATION_LABELS[template.animationStyle] || 'Signature Reveal'}
               </span>
             </div>

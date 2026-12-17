@@ -287,9 +287,17 @@ export const MelaParticleCanvas: React.FC<MelaParticleCanvasProps> = ({
         lastBurstHandled = extraBurstRef.current;
         if (mode === 'starry-fireworks') {
           launchRocket();
-          spawnFireworkBurst(width * 0.5, height * 0.26, 38, '#FDE047');
+          launchRocket();
+          spawnFireworkBurst(width * 0.5, height * 0.28, 42, '#FDE047');
+        } else if (mode === 'birthday-confetti') {
+          spawnFireworkBurst(width * 0.14, height * 0.78, 30, '#F472B6');
+          spawnFireworkBurst(width * 0.86, height * 0.78, 30, '#38BDF8');
+          spawnFireworkBurst(width * 0.5, height * 0.4, 34, '#FDE047');
+        } else if (mode === 'mehndi-marigold') {
+          spawnFireworkBurst(width * 0.25, height * 0.42, 28, '#F97316');
+          spawnFireworkBurst(width * 0.75, height * 0.42, 28, '#EC4899');
         } else {
-          spawnFireworkBurst(width * 0.5, height * 0.36, 26, '#FEF08A');
+          spawnFireworkBurst(width * 0.5, height * 0.42, 42, '#FEF08A');
         }
       }
 
