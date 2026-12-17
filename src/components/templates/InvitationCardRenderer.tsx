@@ -6,10 +6,13 @@ import {
   Clock,
   MapPin,
   MessageCircle,
+  Play,
   Sparkles,
 } from 'lucide-react';
-import type { InvitationDetails, InvitationTemplate } from '../../types';
+import type { AnimationStyle, InvitationDetails, InvitationTemplate } from '../../types';
 import { isSafeExternalUrl, normalizeWhatsappHref } from '../../utils/api';
+import { getTemplateSceneConfig } from '../../utils/melaArtworks';
+import { MelaParticleCanvas } from '../invitation/MelaParticleCanvas';
 
 interface RendererProps {
   template: InvitationTemplate;
@@ -20,13 +23,6 @@ interface RendererProps {
 }
 
 const DEFAULT_FALLBACK_PHOTO = '/src/assets/images/sample_couple_portrait_1797476119069.jpg';
-
-const VARIANT_ARTWORK_FALLBACK: Record<string, string> = {
-  'wed-nikkah-arch': '/src/assets/images/wedding_royal_nikkah_1797476118243.jpg',
-  'meh-marigold-courtyard': '/src/assets/images/mehndi_marigold_festive_1797476118597.jpg',
-  'bday-peony-soiree': '/src/assets/images/birthday_champagne_soiree_1797476118177.jpg',
-  'ann-emerald-heirloom': '/src/assets/images/anniversary_emerald_rose_1797476118962.jpg',
-};
 
 function getContrastInk(hex: string): string {
   const clean = hex.replace('#', '');
@@ -166,33 +162,6 @@ function BotanicalDivider({ color, compact }: { color: string; compact?: boolean
   );
 }
 
-function OptionalArtworkLayer({
-  artworkUrl,
-  variant,
-  dark,
-}: {
-  artworkUrl?: string | null;
-  variant: string;
-  dark?: boolean;
-}) {
-  const src =
-    artworkUrl && artworkUrl.trim().length > 0
-      ? artworkUrl
-      : VARIANT_ARTWORK_FALLBACK[variant] || null;
-  if (!src) return null;
-  return (
-    <img
-      src={src}
-      alt=""
-      aria-hidden="true"
-      referrerPolicy="no-referrer"
-      className={`absolute inset-0 w-full h-full object-cover pointer-events-none ${
-        dark ? 'opacity-22 mix-blend-luminosity' : 'opacity-28'
-      }`}
-    />
-  );
-}
-
 function VariantOrnamentHeader({
   template,
   compact,
@@ -324,6 +293,231 @@ function VariantOrnamentHeader({
   );
 }
 
+function MelaAnimatedSceneLayer({
+  animationStyle,
+  accent,
+  compact = false,
+}: {
+  animationStyle: AnimationStyle;
+  accent: string;
+  compact?: boolean;
+}) {
+  if (animationStyle === 'palace-gates') {
+    return (
+      <div className="pointer-events-none absolute inset-0 overflow-hidden z-[5]" aria-hidden="true">
+        {/* Top Swaying Mughal Jharokha Lantern */}
+        <svg
+          className={`mx-auto ${compact ? 'w-16 h-12' : 'w-24 h-20'} animate-sway-slow opacity-90`}
+          viewBox="0 0 96 80"
+          fill="none"
+        >
+          <line x1="48" y1="0" x2="48" y2="20" stroke={accent} strokeWidth="1.5" />
+          <path d="M32 28C32 19 64 19 64 28L68 42H28L32 28Z" stroke={accent} strokeWidth="1.6" fill={accent} fillOpacity="0.22" />
+          <path d="M36 42L48 64L60 42" stroke={accent} strokeWidth="1.4" fill={accent} fillOpacity="0.16" />
+          <circle cx="48" cy="36" r="4" fill="#FFF7CC" />
+        </svg>
+        {/* Left & Right Carved Palace Arch Columns */}
+        <svg
+          className={`absolute left-1 top-6 ${compact ? 'w-8 h-36' : 'w-14 sm:w-20 h-64'} opacity-55`}
+          viewBox="0 0 60 220"
+          fill="none"
+        >
+          <path d="M6 216V24C6 12 22 6 38 14L42 216" stroke={accent} strokeWidth="1.6" />
+          <path d="M16 40C24 32 32 38 32 48V200" stroke={accent} strokeWidth="1" strokeDasharray="3 4" />
+        </svg>
+        <svg
+          className={`absolute right-1 top-6 -scale-x-100 ${compact ? 'w-8 h-36' : 'w-14 sm:w-20 h-64'} opacity-55`}
+          viewBox="0 0 60 220"
+          fill="none"
+        >
+          <path d="M6 216V24C6 12 22 6 38 14L42 216" stroke={accent} strokeWidth="1.6" />
+          <path d="M16 40C24 32 32 38 32 48V200" stroke={accent} strokeWidth="1" strokeDasharray="3 4" />
+        </svg>
+        <div
+          className="absolute top-12 left-8 w-2 h-2 rounded-full animate-twinkle-light"
+          style={{ backgroundColor: accent }}
+        />
+        <div
+          className="absolute top-20 right-10 w-2 h-2 rounded-full animate-twinkle-light"
+          style={{ backgroundColor: '#FFF7CC', animationDelay: '0.9s' }}
+        />
+      </div>
+    );
+  }
+
+  if (animationStyle === 'marigold-dholki') {
+    return (
+      <div className="pointer-events-none absolute inset-0 overflow-hidden z-[5]" aria-hidden="true">
+        {/* Top Swaying Marigold Toran Garlands */}
+        <div className="flex justify-between px-2">
+          <svg
+            className={`${compact ? 'w-24 h-12' : 'w-44 h-20'} animate-sway-slow`}
+            viewBox="0 0 160 70"
+            fill="none"
+          >
+            <path d="M0 4Q80 56 160 4" stroke={accent} strokeWidth="1.5" strokeDasharray="3 3" />
+            {[20, 48, 80, 112, 140].map((cx, i) => (
+              <g key={cx}>
+                <circle cx={cx} cy={i === 2 ? 31 : i === 1 || i === 3 ? 23 : 13} r="8" fill={i % 2 === 0 ? '#F97316' : '#FACC15'} />
+                <circle cx={cx} cy={i === 2 ? 31 : i === 1 || i === 3 ? 23 : 13} r="3.5" fill="#B91C1C" />
+              </g>
+            ))}
+          </svg>
+          <svg
+            className={`${compact ? 'w-24 h-12' : 'w-44 h-20'} animate-sway-slow`}
+            style={{ animationDelay: '0.7s' }}
+            viewBox="0 0 160 70"
+            fill="none"
+          >
+            <path d="M0 4Q80 56 160 4" stroke={accent} strokeWidth="1.5" strokeDasharray="3 3" />
+            {[20, 48, 80, 112, 140].map((cx, i) => (
+              <g key={cx}>
+                <circle cx={cx} cy={i === 2 ? 31 : i === 1 || i === 3 ? 23 : 13} r="8" fill={i % 2 === 0 ? '#FACC15' : '#EC4899'} />
+                <circle cx={cx} cy={i === 2 ? 31 : i === 1 || i === 3 ? 23 : 13} r="3.5" fill="#9A3412" />
+              </g>
+            ))}
+          </svg>
+        </div>
+        {/* Bouncing Dholki / Diya Corner Motifs */}
+        <svg
+          className={`absolute bottom-4 left-4 ${compact ? 'w-9 h-9' : 'w-14 h-14'} animate-dholki-pulse opacity-90`}
+          viewBox="0 0 64 64"
+          fill="none"
+        >
+          <ellipse cx="32" cy="36" rx="22" ry="12" fill="#B45309" stroke={accent} strokeWidth="2" />
+          <ellipse cx="14" cy="36" rx="6" ry="11" fill="#FEF3C7" stroke={accent} strokeWidth="1.5" />
+          <ellipse cx="50" cy="36" rx="6" ry="11" fill="#FEF3C7" stroke={accent} strokeWidth="1.5" />
+          <path d="M18 26L26 46L34 25L42 46L48 27" stroke="#FDE047" strokeWidth="1.6" />
+        </svg>
+        <svg
+          className={`absolute bottom-4 right-4 ${compact ? 'w-8 h-8' : 'w-12 h-12'} animate-twinkle-light opacity-90`}
+          viewBox="0 0 48 48"
+          fill="none"
+        >
+          <path d="M8 32C14 40 34 40 40 32H8Z" fill="#B45309" stroke={accent} strokeWidth="1.5" />
+          <path d="M24 12C28 19 29 25 24 29C19 25 20 19 24 12Z" fill="#FDE047" />
+        </svg>
+      </div>
+    );
+  }
+
+  if (animationStyle === 'starry-fireworks') {
+    return (
+      <div className="pointer-events-none absolute inset-0 overflow-hidden z-[5]" aria-hidden="true">
+        {/* Top Fairy Lights Festoon */}
+        <svg className="w-full h-14" preserveAspectRatio="none" viewBox="0 0 400 50" fill="none">
+          <path d="M0 6Q100 42 200 10T400 6" stroke={accent} strokeOpacity="0.65" strokeWidth="1.2" />
+          {[32, 76, 122, 168, 224, 272, 320, 366].map((x, idx) => (
+            <circle
+              key={x}
+              cx={x}
+              cy={idx % 2 === 0 ? 22 : 16}
+              r="3.6"
+              fill={idx % 2 === 0 ? '#FDE047' : accent}
+              className="animate-twinkle-light"
+              style={{ animationDelay: `${idx * 0.28}s` }}
+            />
+          ))}
+        </svg>
+        {/* Bursting Golden Fireworks */}
+        {[
+          { cls: 'top-8 left-6', delay: '0s', size: compact ? 'w-14 h-14' : 'w-24 h-24' },
+          { cls: 'top-10 right-6', delay: '1.1s', size: compact ? 'w-16 h-16' : 'w-28 h-28' },
+          { cls: 'bottom-8 left-1/4', delay: '2.0s', size: compact ? 'w-12 h-12' : 'w-20 h-20' },
+        ].map((fw, idx) => (
+          <svg
+            key={idx}
+            className={`absolute ${fw.cls} ${fw.size} animate-firework-burst`}
+            style={{ animationDelay: fw.delay }}
+            viewBox="0 0 80 80"
+            fill="none"
+          >
+            {Array.from({ length: 12 }).map((_, ray) => {
+              const angle = (ray * 30 * Math.PI) / 180;
+              const x2 = 40 + Math.cos(angle) * 32;
+              const y2 = 40 + Math.sin(angle) * 32;
+              return (
+                <g key={ray}>
+                  <line x1="40" y1="40" x2={x2} y2={y2} stroke={ray % 2 === 0 ? '#FDE047' : accent} strokeWidth="1.5" strokeDasharray="3 4" />
+                  <circle cx={x2} cy={y2} r="2.2" fill="#FFF7CC" />
+                </g>
+              );
+            })}
+          </svg>
+        ))}
+      </div>
+    );
+  }
+
+  if (animationStyle === 'sky-lanterns') {
+    return (
+      <div className="pointer-events-none absolute inset-0 overflow-hidden z-[5]" aria-hidden="true">
+        {[
+          { left: '8%', bottom: '8%', delay: '0s', size: compact ? 'w-7 h-10' : 'w-11 h-16' },
+          { left: '24%', bottom: '18%', delay: '1.8s', size: compact ? 'w-6 h-9' : 'w-9 h-14' },
+          { left: '74%', bottom: '12%', delay: '0.9s', size: compact ? 'w-8 h-11' : 'w-12 h-16' },
+          { left: '86%', bottom: '26%', delay: '2.7s', size: compact ? 'w-6 h-9' : 'w-9 h-13' },
+        ].map((lan, idx) => (
+          <svg
+            key={idx}
+            className={`absolute ${lan.size} animate-lantern-rise`}
+            style={{ left: lan.left, bottom: lan.bottom, animationDelay: lan.delay }}
+            viewBox="0 0 44 64"
+            fill="none"
+          >
+            <path d="M12 10C12 4 32 4 32 10L36 38C36 44 8 44 8 38L12 10Z" fill={accent} fillOpacity="0.35" stroke={accent} strokeWidth="1.6" />
+            <ellipse cx="22" cy="39" rx="9" ry="3" fill="#FFF7B2" />
+            <circle cx="22" cy="28" r="5" fill="#FEF08A" fillOpacity="0.85" />
+          </svg>
+        ))}
+        <div className="absolute top-6 right-8 w-2 h-2 rounded-full animate-twinkle-light" style={{ backgroundColor: '#FFF7CC' }} />
+        <div className="absolute top-12 left-10 w-1.5 h-1.5 rounded-full animate-twinkle-light" style={{ backgroundColor: accent, animationDelay: '1.1s' }} />
+      </div>
+    );
+  }
+
+  if (animationStyle === 'chandelier-sparkle') {
+    return (
+      <div className="pointer-events-none absolute inset-0 overflow-hidden z-[5]" aria-hidden="true">
+        {/* Swaying Crystal & Gold Chandelier */}
+        <svg
+          className={`mx-auto ${compact ? 'w-28 h-16' : 'w-44 h-24'} animate-sway-slow opacity-95`}
+          viewBox="0 0 180 96"
+          fill="none"
+        >
+          <line x1="90" y1="0" x2="90" y2="20" stroke={accent} strokeWidth="2" />
+          <path d="M36 42Q90 74 144 42" stroke={accent} strokeWidth="1.8" fill="none" />
+          <path d="M56 32Q90 56 124 32" stroke={accent} strokeWidth="1.4" fill="none" />
+          {[38, 64, 90, 116, 142].map((cx, i) => (
+            <g key={cx}>
+              <circle cx={cx} cy={i === 2 ? 54 : i === 1 || i === 3 ? 46 : 38} r="4" fill="#FFF7CC" className="animate-twinkle-light" style={{ animationDelay: `${i * 0.25}s` }} />
+              <path d={`M${cx} ${i === 2 ? 58 : 48}L${cx - 3} ${i === 2 ? 72 : 60}L${cx + 3} ${i === 2 ? 72 : 60}Z`} fill={accent} fillOpacity="0.65" />
+            </g>
+          ))}
+        </svg>
+        {[
+          { cls: 'top-16 left-8', delay: '0s' },
+          { cls: 'top-24 right-10', delay: '0.8s' },
+          { cls: 'bottom-12 left-12', delay: '1.4s' },
+          { cls: 'bottom-16 right-12', delay: '2.1s' },
+        ].map((sp, i) => (
+          <svg
+            key={i}
+            className={`absolute ${sp.cls} w-4 h-4 animate-sparkle-pulse`}
+            style={{ animationDelay: sp.delay }}
+            viewBox="0 0 24 24"
+            fill="none"
+          >
+            <path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10L12 2Z" fill="#FFF7CC" />
+          </svg>
+        ))}
+      </div>
+    );
+  }
+
+  return null;
+}
+
 /**
  * Full 2-Page Horizontal Sliding Invitation Suite:
  * Page 1 (Names & Cover) <-> Horizontal Slide Left/Right <-> Page 2 (Location, Venue, Date & RSVP)
@@ -361,27 +555,26 @@ function TwoPageSlidingInvitation({
     touchStartX.current = null;
   };
 
+  const anim = template.animationStyle;
   const coverFrameShape =
-    variant === 'wed-nikkah-arch'
-      ? 'rounded-t-[150px] rounded-b-xl border-2'
-      : variant === 'wed-barat-emerald' || variant === 'eng-ring-solitaire'
-        ? 'rounded-xl border-2'
-        : 'rounded-xl border-2';
+    variant === 'wed-nikkah-arch' || anim === 'palace-gates'
+      ? 'rounded-t-[170px] rounded-b-xl border-[3px]'
+      : anim === 'marigold-dholki'
+        ? 'rounded-[42px] border-[3px] border-dashed'
+        : anim === 'sky-lanterns'
+          ? 'rounded-t-[110px] rounded-b-[48px] border-2'
+          : anim === 'starry-fireworks'
+            ? 'rounded-2xl border backdrop-blur-[6px]'
+            : anim === 'chandelier-sparkle'
+              ? 'rounded-t-2xl rounded-b-[64px] border-2'
+              : 'rounded-xl border-2';
 
-  const innerSurfaceBg = isDark ? `${palette.surface}EB` : 'rgba(255, 253, 240, 0.92)';
+  const scene = getTemplateSceneConfig(template, details);
+  const innerSurfaceBg = 'rgba(10, 6, 10, 0.48)';
+  const effectiveText = '#FFFFFF';
+  const effectiveMuted = 'rgba(255, 245, 230, 0.85)';
   const ctaTextColor = getContrastInk(palette.accent);
-  const celebrationLead =
-    variant === 'wed-nikkah-arch'
-      ? 'Bismillah-ir-Rahman-ir-Rahim'
-      : variant === 'wed-barat-emerald'
-        ? 'With Family Blessings'
-        : category === 'Mehndi'
-          ? 'Mehndi & Dholki Celebration'
-          : category === 'Engagement'
-            ? 'Engagement Ceremony'
-            : category === 'Birthday' || category === 'Anniversary'
-              ? details.milestoneYears || `${category} Celebration`
-              : `${category} Invitation`;
+  const celebrationLead = scene.preludeLead;
 
   return (
     <div className={fullPage ? 'w-full min-h-[100dvh] flex flex-col' : 'space-y-3'}>
@@ -429,17 +622,73 @@ function TwoPageSlidingInvitation({
             : 'rounded-2xl border-2 shadow-xl'
         }`}
         style={{
-          backgroundColor: palette.bg,
+          backgroundColor: '#090608',
           borderColor: palette.border,
-          color: palette.text,
-          backgroundImage: `radial-gradient(circle at top, ${palette.accent}2E, transparent 66%)`,
+          color: effectiveText,
         }}
       >
-        <OptionalArtworkLayer
-          artworkUrl={template.artworkUrl}
-          variant={variant}
-          dark={isDark}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <img
+            src={scene.artworkSrc}
+            alt=""
+            className="w-full h-full object-cover animate-ken-burns"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(8,5,8,0.45) 0%, rgba(8,5,8,0.16) 38%, rgba(8,5,8,0.72) 100%)',
+            }}
+          />
+        </div>
+        <MelaParticleCanvas mode={scene.particleMode} active />
+
+        <MelaAnimatedSceneLayer
+          animationStyle={template.animationStyle}
+          accent={palette.accent}
         />
+
+        {/* Scene-Specific Bottom Skyline / Mandala Architectural Layer */}
+        {(anim === 'palace-gates' || anim === 'starry-fireworks') && (
+          <svg
+            className="pointer-events-none absolute bottom-0 inset-x-0 w-full h-24 sm:h-32 opacity-25 z-[6]"
+            preserveAspectRatio="none"
+            viewBox="0 0 800 120"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M0 120V82H80V52L108 26L136 52V82H240V58C268 18 332 18 360 58V82H440V54C470 16 530 16 560 54V82H664V52L692 26L720 52V82H800V120H0Z"
+              fill={palette.accent}
+            />
+          </svg>
+        )}
+
+        {anim === 'marigold-dholki' && (
+          <svg
+            className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] h-[380px] opacity-15 z-[4] animate-float-slow"
+            viewBox="0 0 200 200"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle cx="100" cy="100" r="90" stroke={palette.accent} strokeWidth="2" strokeDasharray="8 6" />
+            <circle cx="100" cy="100" r="68" stroke={palette.accent} strokeWidth="1.5" strokeDasharray="4 4" />
+            {Array.from({ length: 16 }).map((_, i) => {
+              const ang = (i * 22.5 * Math.PI) / 180;
+              return (
+                <ellipse
+                  key={i}
+                  cx={100 + Math.cos(ang) * 78}
+                  cy={100 + Math.sin(ang) * 78}
+                  rx="8"
+                  ry="4"
+                  transform={`rotate(${i * 22.5} ${100 + Math.cos(ang) * 78} ${100 + Math.sin(ang) * 78})`}
+                  fill={palette.accent}
+                />
+              );
+            })}
+          </svg>
+        )}
 
         {/* Decorative Full-Page Double Frame for Public Full-Screen View */}
         {fullPage && (
@@ -456,7 +705,7 @@ function TwoPageSlidingInvitation({
           <div
             aria-hidden={page !== 0}
             className={`col-start-1 row-start-1 ${
-              fullPage ? 'px-5 py-12 sm:px-10 sm:py-14 min-h-[100dvh]' : 'p-6 sm:p-10'
+              fullPage ? 'px-5 py-14 sm:px-10 sm:py-16 min-h-[100dvh]' : 'p-6 sm:p-10'
             } flex flex-col justify-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               page === 0
                 ? 'translate-x-0 opacity-100 pointer-events-auto'
@@ -506,7 +755,7 @@ function TwoPageSlidingInvitation({
 
               <div
                 className="text-xs uppercase tracking-[0.2em] font-semibold mt-1"
-                style={{ color: palette.muted }}
+                style={{ color: effectiveMuted }}
               >
                 {details.eventTitle}
               </div>
@@ -523,8 +772,8 @@ function TwoPageSlidingInvitation({
                 className="mt-5 inline-flex items-center gap-2 px-4 py-1.5 rounded-lg border text-xs font-semibold"
                 style={{
                   borderColor: `${palette.accent}70`,
-                  color: palette.text,
-                  backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : `${palette.accent}18`,
+                  color: effectiveText,
+                  backgroundColor: 'rgba(255,255,255,0.08)',
                 }}
               >
                 <Calendar className="w-3.5 h-3.5" style={{ color: palette.accent }} />
@@ -545,7 +794,7 @@ function TwoPageSlidingInvitation({
                   <span>Slide for Location &amp; Details</span>
                   <ChevronRight className="w-4 h-4 animate-nudge-right" />
                 </button>
-                <p className="mt-2 text-[11px]" style={{ color: palette.muted }}>
+                <p className="mt-2 text-[11px]" style={{ color: effectiveMuted }}>
                   Swipe left or tap to view venue address, timing &amp; Google Maps
                 </p>
               </div>
@@ -586,7 +835,7 @@ function TwoPageSlidingInvitation({
                 </button>
                 <span
                   className="text-[11px] uppercase tracking-[0.18em] font-semibold"
-                  style={{ color: palette.muted }}
+                  style={{ color: effectiveMuted }}
                 >
                   Location &amp; Timing
                 </span>
@@ -608,7 +857,7 @@ function TwoPageSlidingInvitation({
                 </div>
               </div>
 
-              <p className="mt-4 text-sm leading-relaxed" style={{ color: palette.muted }}>
+              <p className="mt-4 text-sm leading-relaxed" style={{ color: effectiveMuted }}>
                 {details.message}
               </p>
 
@@ -618,7 +867,7 @@ function TwoPageSlidingInvitation({
                   className="p-4 rounded-xl border"
                   style={{
                     borderColor: `${palette.accent}55`,
-                    backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : `${palette.accent}14`,
+                    backgroundColor: 'rgba(255,255,255,0.08)',
                   }}
                 >
                   <div
@@ -629,7 +878,7 @@ function TwoPageSlidingInvitation({
                     <span>Date &amp; Timing</span>
                   </div>
                   <div className="font-semibold text-sm mt-1.5">{details.eventDate}</div>
-                  <div className="text-xs mt-0.5" style={{ color: palette.muted }}>
+                  <div className="text-xs mt-0.5" style={{ color: effectiveMuted }}>
                     {details.eventTime}
                   </div>
                 </div>
@@ -638,7 +887,7 @@ function TwoPageSlidingInvitation({
                   className="p-4 rounded-xl border"
                   style={{
                     borderColor: `${palette.accent}55`,
-                    backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : `${palette.accent}14`,
+                    backgroundColor: 'rgba(255,255,255,0.08)',
                   }}
                 >
                   <div
@@ -649,7 +898,7 @@ function TwoPageSlidingInvitation({
                     <span>Venue &amp; Location</span>
                   </div>
                   <div className="font-semibold text-sm mt-1.5">{details.venueName}</div>
-                  <div className="text-xs mt-0.5 leading-snug" style={{ color: palette.muted }}>
+                  <div className="text-xs mt-0.5 leading-snug" style={{ color: effectiveMuted }}>
                     {details.venueAddress}
                   </div>
                 </div>
@@ -660,7 +909,7 @@ function TwoPageSlidingInvitation({
                   className="mt-4 px-4 py-2.5 rounded-lg border text-xs italic"
                   style={{
                     borderColor: `${palette.accent}45`,
-                    color: palette.muted,
+                    color: effectiveMuted,
                   }}
                 >
                   {details.additionalDetails}
@@ -668,7 +917,7 @@ function TwoPageSlidingInvitation({
               )}
 
               {interactive && (
-                <ActionButtons details={details} accentColor={palette.accent} dark={isDark} />
+                <ActionButtons details={details} accentColor={palette.accent} dark />
               )}
             </div>
           </div>
@@ -701,526 +950,83 @@ export const InvitationCardRenderer: React.FC<RendererProps> = ({
     );
   }
 
-  const variant = template.designVariant;
   const { palette, category } = template;
-  const isDark = Boolean(palette.dark);
-  const pad = 'p-5';
-  const titleSize = 'text-2xl sm:text-3xl';
-  const cardSurface = isDark ? `${palette.surface}EE` : 'rgba(255, 253, 240, 0.92)';
+  const scene = getTemplateSceneConfig(template, details);
 
-  // 1. Shahi Mughal Arch (Wedding Non-Photo)
-  if (variant === 'wed-nikkah-arch') {
-    return (
-      <div
-        className="relative overflow-hidden rounded-xl border-2 shadow-sm"
-        style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
-      >
-        <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-        <div className={`relative z-10 ${pad} flex flex-col items-center text-center`}>
-          <div
-            className="w-full max-w-md mx-auto rounded-t-[130px] border-2 backdrop-blur-[2px] px-5 py-7"
-            style={{ backgroundColor: cardSurface, borderColor: palette.accent }}
-          >
-            <p className="text-[11px] tracking-[0.24em] uppercase font-semibold" style={{ color: palette.accent }}>
-              Bismillah-ir-Rahman-ir-Rahim
-            </p>
-            <BotanicalDivider color={palette.accent} compact />
-            <p className="text-xs font-medium tracking-wider uppercase" style={{ color: palette.muted }}>
-              {details.eventTitle}
-            </p>
-            <CoupleOrCelebrantTitle
-              details={details}
-              category={category}
-              className={`font-display font-semibold tracking-tight mt-2 leading-tight ${titleSize}`}
-              ampersandStyle={{ color: palette.accent }}
-            />
-            <div className="mt-4 pt-3 border-t text-xs space-y-1" style={{ borderColor: `${palette.accent}45` }}>
-              <div className="font-semibold">{details.eventDate}</div>
-              <div className="truncate" style={{ color: palette.muted }}>{details.venueName}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 2. Ivory Wax & Portrait (Wedding Photo)
-  if (variant === 'wed-walima-portrait') {
-    return (
-      <div
-        className="relative overflow-hidden rounded-xl border-2 shadow-sm"
-        style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
-      >
-        <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-        <div className="relative z-10 grid grid-cols-1 items-stretch">
-          <div className="h-44 relative">
-            <SafePhoto src={details.photoUrl} alt="Couple Portrait" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
-            <div
-              className="absolute bottom-3 right-3 w-11 h-11 rounded-full flex items-center justify-center shadow-md border border-white/70 font-display italic text-sm font-semibold"
-              style={{ backgroundColor: palette.accent, color: getContrastInk(palette.accent) }}
-            >
-              {(details.brideName?.[0] || 'I') + '&' + (details.groomName?.[0] || 'V')}
-            </div>
-          </div>
-          <div className="p-5 flex flex-col justify-between" style={{ backgroundColor: cardSurface }}>
-            <div>
-              <span className="text-[11px] uppercase tracking-[0.22em] font-semibold" style={{ color: palette.accent }}>
-                {details.eventTitle}
-              </span>
-              <CoupleOrCelebrantTitle
-                details={details}
-                category={category}
-                className="font-display font-semibold mt-1.5 leading-[1.06] text-2xl"
-                ampersandStyle={{ color: palette.accent }}
-              />
-            </div>
-            <div className="mt-4 pt-3 border-t text-xs space-y-1" style={{ borderColor: `${palette.accent}45` }}>
-              <div className="flex items-center gap-1.5 font-medium">
-                <Calendar className="w-3.5 h-3.5 shrink-0" style={{ color: palette.accent }} />
-                <span>{details.eventDate}</span>
-              </div>
-              <div className="font-semibold truncate" style={{ color: palette.muted }}>{details.venueName}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 3. Emerald Velvet & Foil (Wedding Non-Photo)
-  if (variant === 'wed-barat-emerald') {
-    return (
-      <div
-        className={`relative overflow-hidden rounded-xl border-2 ${pad}`}
-        style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
-      >
-        <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-        <VariantOrnamentHeader template={template} compact />
-        <div
-          className="relative z-10 border rounded-lg px-4 py-6 text-center"
-          style={{ borderColor: `${palette.accent}65`, backgroundColor: cardSurface }}
-        >
-          <p className="text-[11px] tracking-[0.26em] uppercase font-semibold" style={{ color: palette.accent }}>
-            With Family Blessings
-          </p>
-          <CoupleOrCelebrantTitle
-            details={details}
-            category={category}
-            className={`font-display font-semibold mt-2.5 tracking-wide ${titleSize}`}
-            ampersandStyle={{ color: palette.accent }}
-          />
-          <div
-            className="mt-2 inline-block px-3 py-0.5 border-y text-[11px] tracking-[0.18em] uppercase"
-            style={{ borderColor: `${palette.accent}70`, color: palette.accent }}
-          >
-            {details.eventTitle}
-          </div>
-          <div className="mt-4 pt-3 border-t text-xs space-y-0.5" style={{ borderColor: `${palette.accent}45` }}>
-            <div className="font-semibold">{details.eventDate}</div>
-            <div style={{ color: palette.muted }} className="truncate">
-              {details.venueName}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 4. Pearl Minimalist Broadsheet (Wedding Non-Photo)
-  if (variant === 'wed-nikkah-minimal') {
-    return (
-      <div
-        className={`relative overflow-hidden rounded-xl border-2 ${pad}`}
-        style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
-      >
-        <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-        <div
-          className="relative z-10 flex items-center justify-between text-[10px] uppercase tracking-[0.22em] pb-2.5 border-b font-semibold"
-          style={{ borderColor: `${palette.accent}55`, color: palette.accent }}
-        >
-          <span>Wedding Invitation</span>
-          <span>Save The Date</span>
-        </div>
-        <div className="relative z-10 pt-4 space-y-3">
-          <div className="text-xs italic font-display font-semibold" style={{ color: palette.accent }}>
-            {details.eventTitle}
-          </div>
-          <CoupleOrCelebrantTitle
-            details={details}
-            category={category}
-            className="font-display italic font-semibold leading-none text-3xl"
-            ampersandStyle={{ color: palette.accent }}
-          />
-          <p className="text-xs line-clamp-2" style={{ color: palette.muted }}>
-            {details.message}
-          </p>
-          <div className="pt-3 border-t text-xs flex items-center justify-between gap-2" style={{ borderColor: `${palette.accent}45` }}>
-            <span className="font-semibold">{details.eventDate}</span>
-            <span className="truncate" style={{ color: palette.muted }}>{details.venueName}</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 5. Blush Garden Cameo (Wedding Photo)
-  if (variant === 'wed-garden-rose') {
-    return (
-      <div
-        className={`relative overflow-hidden rounded-xl border-2 text-center ${pad}`}
-        style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
-      >
-        <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-        <VariantOrnamentHeader template={template} compact />
-        <div className="relative z-10 mx-auto max-w-[165px]">
-          <div
-            className="rounded-t-full overflow-hidden border-4 shadow-md aspect-[3/4]"
-            style={{ borderColor: palette.accent }}
-          >
-            <SafePhoto src={details.photoUrl} alt="Couple Cameo" className="w-full h-full object-cover" />
-          </div>
-        </div>
-        <div className="relative z-10 mt-3">
-          <BotanicalDivider color={palette.accent} compact />
-          <div className="text-[11px] uppercase tracking-[0.2em] font-semibold" style={{ color: palette.accent }}>
-            {details.eventTitle}
-          </div>
-          <CoupleOrCelebrantTitle
-            details={details}
-            category={category}
-            className={`font-display font-semibold mt-1 ${titleSize}`}
-            ampersandStyle={{ color: palette.accent }}
-          />
-          <div className="mt-3 text-xs font-semibold truncate" style={{ color: palette.muted }}>
-            {details.venueName}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 6. Genda Phool Courtyard (Mehndi Non-Photo)
-  if (variant === 'meh-marigold-courtyard') {
-    return (
-      <div
-        className="relative overflow-hidden rounded-xl border-2 shadow-sm"
-        style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
-      >
-        <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-        <div className={`relative z-10 ${pad}`}>
-          <div
-            className="mx-auto max-w-md rounded-xl border-2 px-5 py-6 text-center"
-            style={{ backgroundColor: cardSurface, borderColor: palette.accent }}
-          >
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em]" style={{ color: palette.accent }}>
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Mehndi &amp; Dholki Celebration</span>
-            </div>
-            <CoupleOrCelebrantTitle
-              details={details}
-              category={category}
-              className={`font-display font-bold mt-2.5 ${titleSize}`}
-              ampersandStyle={{ color: palette.accent }}
-            />
-            <div className="mt-1 text-xs font-semibold">{details.eventTitle}</div>
-            <div className="mt-4 pt-3 border-t text-xs space-y-0.5" style={{ borderColor: palette.border }}>
-              <div className="font-semibold">{details.eventDate}</div>
-              <div className="truncate" style={{ color: palette.muted }}>{details.venueName}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 7. Rasm-e-Heena Mirrorwork (Mehndi Photo)
-  if (variant === 'meh-dholki-arch') {
-    return (
-      <div
-        className={`relative overflow-hidden rounded-xl border-2 ${pad}`}
-        style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
-      >
-        <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-        <div className="relative z-10 flex flex-col items-center text-center">
-          <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] font-semibold" style={{ color: palette.accent }}>
-            <span>◆</span>
-            <span>{details.eventTitle}</span>
-            <span>◆</span>
-          </div>
-          <div
-            className="mt-3 w-32 aspect-square rounded-2xl rotate-2 overflow-hidden border-4 shadow-md"
-            style={{ borderColor: palette.accent }}
-          >
-            <SafePhoto src={details.photoUrl} alt="Mehndi Couple" className="w-full h-full object-cover -rotate-2 scale-105" />
-          </div>
-          <CoupleOrCelebrantTitle
-            details={details}
-            category={category}
-            className={`font-display font-bold mt-3.5 ${titleSize}`}
-            ampersandStyle={{ color: palette.accent }}
-          />
-          <div className="mt-2 text-xs font-medium truncate max-w-full" style={{ color: palette.muted }}>
-            {details.eventDate} · {details.venueName}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 8. Sangeet Brass Lantern (Mehndi Non-Photo)
-  if (variant === 'meh-sangeet-lantern') {
-    return (
-      <div
-        className={`relative overflow-hidden rounded-xl border-2 ${pad}`}
-        style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
-      >
-        <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-        <div className="relative z-10 text-center">
-          <VariantOrnamentHeader template={template} compact />
-          <div className="text-[11px] uppercase tracking-[0.24em] font-semibold" style={{ color: palette.accent }}>
-            Evening of Lights &amp; Music
-          </div>
-          <CoupleOrCelebrantTitle
-            details={details}
-            category={category}
-            className={`font-display font-semibold mt-2 ${titleSize}`}
-            ampersandStyle={{ color: palette.accent }}
-          />
-          <div className="mt-1 text-xs tracking-widest uppercase" style={{ color: palette.accent }}>
-            {details.eventTitle}
-          </div>
-          <div className="mt-4 pt-3 border-t text-xs space-y-0.5" style={{ borderColor: `${palette.accent}55` }}>
-            <div className="font-semibold">{details.eventDate}</div>
-            <div style={{ color: palette.muted }} className="truncate">
-              {details.venueName}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 9. Champagne Peony Soirée (Birthday Non-Photo)
-  if (variant === 'bday-peony-soiree') {
-    return (
-      <div
-        className="relative overflow-hidden rounded-xl border-2 shadow-sm"
-        style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
-      >
-        <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-        <div className={`relative z-10 ${pad} text-center`}>
-          <div
-            className="mx-auto max-w-md rounded-xl backdrop-blur-[2px] border-2 px-5 py-6"
-            style={{ backgroundColor: cardSurface, borderColor: palette.accent }}
-          >
-            <div className="text-[11px] uppercase tracking-[0.22em] font-semibold" style={{ color: palette.accent }}>
-              {details.milestoneYears || 'Birthday Celebration'}
-            </div>
-            <CoupleOrCelebrantTitle
-              details={details}
-              category={category}
-              className={`font-display italic font-semibold mt-1.5 ${titleSize}`}
-            />
-            <div className="mt-1 text-xs uppercase tracking-widest" style={{ color: palette.muted }}>
-              {details.eventTitle}
-            </div>
-            <div className="mt-4 pt-3 border-t text-xs space-y-0.5" style={{ borderColor: `${palette.accent}45` }}>
-              <div className="font-semibold">{details.eventDate}</div>
-              <div className="truncate" style={{ color: palette.muted }}>{details.venueName}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 10. Atelier Keepsake Portrait (Birthday Photo)
-  if (variant === 'bday-editorial-polaroid') {
-    return (
-      <div
-        className={`relative overflow-hidden rounded-xl border-2 ${pad}`}
-        style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
-      >
-        <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-        <div className="relative z-10 grid grid-cols-1 gap-3.5 items-center">
-          <div
-            className="p-2 pb-4 rounded-lg shadow-sm border-2"
-            style={{ backgroundColor: cardSurface, borderColor: palette.accent }}
-          >
-            <div className="aspect-[16/10] overflow-hidden rounded-sm">
-              <SafePhoto src={details.photoUrl} alt="Celebrant Portrait" className="w-full h-full object-cover" />
-            </div>
-            <div className="mt-2 text-center font-display italic text-xs font-semibold" style={{ color: palette.accent }}>
-              {details.milestoneYears || details.eventTitle}
-            </div>
-          </div>
-          <div className="text-center">
-            <CoupleOrCelebrantTitle
-              details={details}
-              category={category}
-              className="font-display font-semibold text-2xl"
-            />
-            <div className="mt-1 text-xs font-medium truncate" style={{ color: palette.muted }}>
-              {details.eventDate} · {details.venueName}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 11. Midnight Toast Edition (Birthday Non-Photo)
-  if (variant === 'bday-nocturne-gold') {
-    return (
-      <div
-        className={`relative overflow-hidden rounded-xl border-2 text-center ${pad}`}
-        style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
-      >
-        <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-        <div className="relative z-10">
-          <VariantOrnamentHeader template={template} compact />
-          <div className="text-[11px] uppercase tracking-[0.26em] font-semibold" style={{ color: palette.accent }}>
-            {details.milestoneYears || 'Birthday Soirée'}
-          </div>
-          <CoupleOrCelebrantTitle
-            details={details}
-            category={category}
-            className={`font-display font-semibold mt-1.5 tracking-wide ${titleSize}`}
-          />
-          <div className="mt-1 text-xs uppercase tracking-[0.18em]" style={{ color: palette.muted }}>
-            {details.eventTitle}
-          </div>
-          <div className="mt-4 border-y py-2.5 text-xs space-y-0.5" style={{ borderColor: `${palette.accent}55` }}>
-            <div className="font-semibold">{details.eventDate}</div>
-            <div className="truncate" style={{ color: palette.accent }}>{details.venueName}</div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 12. Promise & Jasmine Crest (Engagement Non-Photo)
-  if (variant === 'eng-ring-solitaire') {
-    return (
-      <div
-        className={`relative overflow-hidden rounded-xl border-2 text-center ${pad}`}
-        style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
-      >
-        <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-        <div
-          className="relative z-10 border-2 rounded-lg px-4 py-6 backdrop-blur-[2px]"
-          style={{ backgroundColor: cardSurface, borderColor: palette.accent }}
-        >
-          <VariantOrnamentHeader template={template} compact />
-          <div className="text-[11px] uppercase tracking-[0.24em] font-semibold" style={{ color: palette.accent }}>
-            Engagement Ceremony
-          </div>
-          <CoupleOrCelebrantTitle
-            details={details}
-            category={category}
-            className={`font-display font-semibold mt-1.5 ${titleSize}`}
-            ampersandStyle={{ color: palette.accent }}
-          />
-          <div className="mt-1 text-xs font-medium" style={{ color: palette.muted }}>{details.eventTitle}</div>
-          <div className="mt-4 pt-3 border-t text-xs space-y-0.5" style={{ borderColor: `${palette.accent}45` }}>
-            <div className="font-semibold">{details.eventDate}</div>
-            <div className="truncate" style={{ color: palette.muted }}>{details.venueName}</div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 13. Heirloom Eucalyptus Crest (Anniversary Non-Photo)
-  if (variant === 'ann-emerald-heirloom') {
-    return (
-      <div
-        className="relative overflow-hidden rounded-xl border-2 shadow-sm"
-        style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
-      >
-        <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-        <div className={`relative z-10 ${pad} text-center`}>
-          <div
-            className="mx-auto max-w-md rounded-xl backdrop-blur-[2px] border-2 px-5 py-6"
-            style={{ backgroundColor: cardSurface, borderColor: palette.accent }}
-          >
-            <div className="text-[11px] uppercase tracking-[0.22em] font-semibold" style={{ color: palette.accent }}>
-              {details.milestoneYears || 'Anniversary Celebration'}
-            </div>
-            <CoupleOrCelebrantTitle
-              details={details}
-              category={category}
-              className={`font-display font-semibold mt-1.5 ${titleSize}`}
-              ampersandStyle={{ color: palette.accent }}
-            />
-            <div className="mt-1 text-xs font-medium" style={{ color: palette.muted }}>{details.eventTitle}</div>
-            <div className="mt-4 pt-3 border-t text-xs space-y-0.5" style={{ borderColor: `${palette.accent}45` }}>
-              <div className="font-semibold">{details.eventDate}</div>
-              <div className="truncate" style={{ color: palette.muted }}>{details.venueName}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 14. Golden Memoir Portrait (Anniversary Photo)
-  if (variant === 'ann-silver-memoir') {
-    return (
-      <div
-        className={`relative overflow-hidden rounded-xl border-2 ${pad}`}
-        style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
-      >
-        <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-        <div className="relative z-10 grid grid-cols-1 gap-3.5 items-center text-center">
-          <div className="h-36 overflow-hidden rounded-xl border-2" style={{ borderColor: palette.accent }}>
-            <SafePhoto src={details.photoUrl} alt="Anniversary Memoir" className="w-full h-full object-cover" />
-          </div>
-          <div>
-            <div className="text-[11px] uppercase tracking-[0.22em] font-semibold" style={{ color: palette.accent }}>
-              {details.milestoneYears || 'Anniversary Milestone'}
-            </div>
-            <CoupleOrCelebrantTitle
-              details={details}
-              category={category}
-              className="font-display font-semibold mt-1 text-2xl"
-              ampersandStyle={{ color: palette.accent }}
-            />
-            <div className="mt-2 text-xs font-medium truncate" style={{ color: palette.muted }}>
-              {details.eventDate} · {details.venueName}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 15. Blush Linen Sonnet (Anniversary Non-Photo) & Custom fallback
   return (
     <div
-      className={`relative overflow-hidden rounded-xl border-2 ${pad}`}
-      style={{ backgroundColor: palette.bg, borderColor: palette.border, color: palette.text }}
+      className="relative overflow-hidden rounded-xl border-2 min-h-[320px] flex flex-col justify-between shadow-md bg-[#090608] text-white"
+      style={{ borderColor: palette.accent }}
     >
-      <OptionalArtworkLayer artworkUrl={template.artworkUrl} variant={variant} dark={isDark} />
-      <div className="relative z-10 max-w-lg mx-auto text-center">
-        <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.2em] font-semibold" style={{ color: palette.accent }}>
-          <span>{details.milestoneYears || category}</span>
-          <span>INVORA Keepsake</span>
-        </div>
-        <BotanicalDivider color={palette.accent} compact />
-        <CoupleOrCelebrantTitle
-          details={details}
-          category={category}
-          className={`font-display italic font-semibold leading-tight ${titleSize}`}
-          ampersandStyle={{ color: palette.accent }}
+      {/* Full-Bleed Occasion-Authentic 9:16 Illustrated Video Backdrop */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <img
+          src={scene.artworkSrc}
+          alt=""
+          className="w-full h-full object-cover animate-ken-burns"
         />
-        <div className="mt-1.5 text-xs uppercase tracking-[0.16em] font-semibold" style={{ color: palette.accent }}>
-          {details.eventTitle}
-        </div>
-        <div className="mt-4 pt-3 border-t text-xs space-y-0.5" style={{ borderColor: `${palette.accent}45` }}>
-          <div className="font-semibold">{details.eventDate}</div>
-          <div className="truncate" style={{ color: palette.muted }}>{details.venueName}</div>
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(8,5,8,0.44) 0%, rgba(8,5,8,0.06) 40%, rgba(8,5,8,0.88) 100%)',
+          }}
+        />
+      </div>
+
+      <MelaAnimatedSceneLayer
+        animationStyle={template.animationStyle}
+        accent={palette.accent}
+        compact
+      />
+
+      {/* Top Occasion Video Badge & Optional Couple/Celebrant Portrait */}
+      <div className="relative z-10 p-3 flex items-center justify-between gap-2">
+        <span
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] uppercase tracking-[0.16em] font-bold shadow-sm"
+          style={{ backgroundColor: palette.accent, color: getContrastInk(palette.accent) }}
+        >
+          <Play className="w-2.5 h-2.5 fill-current" />
+          {scene.badgeLabel}
+        </span>
+        {template.supportsPhoto && (
+          <div
+            className="w-10 h-10 rounded-full overflow-hidden border-2 shadow-md"
+            style={{ borderColor: palette.accent }}
+          >
+            <SafePhoto
+              src={details.photoUrl}
+              alt="Portrait"
+              className="w-full h-full object-cover"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Glassmorphic Title Plate */}
+      <div className="relative z-10 p-3">
+        <div
+          className="rounded-xl border px-3.5 py-3 text-center backdrop-blur-[4px]"
+          style={{
+            backgroundColor: 'rgba(10, 6, 10, 0.54)',
+            borderColor: `${palette.accent}78`,
+          }}
+        >
+          <div
+            className="text-[10px] uppercase tracking-[0.2em] font-semibold"
+            style={{ color: palette.accent }}
+          >
+            {details.milestoneYears || details.eventTitle}
+          </div>
+          <CoupleOrCelebrantTitle
+            details={details}
+            category={category}
+            className="font-display font-semibold mt-1 leading-tight text-2xl text-white"
+            ampersandStyle={{ color: palette.accent }}
+          />
+          <div className="mt-1.5 text-[11px] text-white/80 truncate">
+            {details.eventDate} · {details.venueName}
+          </div>
         </div>
       </div>
     </div>

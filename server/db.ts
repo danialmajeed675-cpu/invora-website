@@ -195,6 +195,74 @@ export function initDatabase() {
     }
     db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('vibrant_palette_v3', '1')").run();
   }
+
+  // Idempotent migration to add the 15 new Mela-Diaries animated templates (30 built-in templates total)
+  const mela30 = db
+    .prepare("SELECT value FROM settings WHERE key = 'mela_animated_30_v1'")
+    .get();
+  if (!mela30) {
+    const insertMissingTpl = db.prepare(`
+      INSERT OR IGNORE INTO templates (
+        id, name, category, supports_photo, price_pkr, is_active,
+        tagline, description, design_variant, animation_style, music_preset,
+        palette_json, artwork_url, sample_data_json, sort_order, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    for (const t of SEED_TEMPLATES) {
+      const exp = TEMPLATE_EXPERIENCE_MAP[t.id] || {
+        animationStyle: 'royal-arch',
+        musicPreset: 'wedding-sitar-harp',
+      };
+      insertMissingTpl.run(
+        t.id,
+        t.name,
+        t.category,
+        t.supportsPhoto ? 1 : 0,
+        t.pricePkr,
+        t.tagline,
+        t.description,
+        t.designVariant,
+        exp.animationStyle,
+        exp.musicPreset,
+        JSON.stringify(t.palette),
+        t.artworkUrl ?? null,
+        JSON.stringify(t.sampleData),
+        t.sortOrder,
+        now,
+        now,
+      );
+    }
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('mela_animated_30_v1', '1')").run();
+  }
+
+  // Sync new 9:16 video storybook artwork URLs for the 15 Mela animated templates without altering admin prices
+  const melaArtV1 = db
+    .prepare("SELECT value FROM settings WHERE key = 'mela_video_art_v1'")
+    .get();
+  if (!melaArtV1) {
+    const updateArt = db.prepare('UPDATE templates SET artwork_url = ? WHERE id = ? AND sort_order >= 16');
+    for (const t of SEED_TEMPLATES) {
+      if (t.sortOrder >= 16 && t.artworkUrl) {
+        updateArt.run(t.artworkUrl, t.id);
+      }
+    }
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('mela_video_art_v1', '1')").run();
+  }
+
+  // Upgrade all 30 templates to occasion-specific 9:16 Animated Video artwork without altering admin prices
+  const melaAll30 = db
+    .prepare("SELECT value FROM settings WHERE key = 'mela_video_all_30_v1'")
+    .get();
+  if (!melaAll30) {
+    const updateArtAll = db.prepare('UPDATE templates SET artwork_url = ? WHERE id = ?');
+    for (const t of SEED_TEMPLATES) {
+      if (t.artworkUrl) {
+        updateArtAll.run(t.artworkUrl, t.id);
+      }
+    }
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('mela_video_all_30_v1', '1')").run();
+  }
 }
 
 initDatabase();

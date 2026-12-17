@@ -13,28 +13,28 @@ interface CatalogPageProps {
 
 const CATEGORY_HEADINGS: Record<InvitationCategory, { title: string; subtitle: string }> = {
   Wedding: {
-    title: 'Wedding Invitations',
-    subtitle: 'Handcrafted Nikkah, Barat, and Valima digital suites — available in classic typography (PKR 800) and couple portrait editions (PKR 1,000).',
+    title: 'Shadi & Wedding Video Invitations',
+    subtitle: 'Handcrafted Nikkah, Barat, and Valima animated video suites with royal Mughal arches, opening palace doors, and custom music.',
   },
   Mehndi: {
-    title: 'Mehndi & Dholki Invitations',
-    subtitle: 'Vibrant marigold, mirrorwork, and brass lantern designs celebrating Rasm-e-Heena and Sangeet evenings.',
+    title: 'Mehndi & Dholki Video Invitations',
+    subtitle: 'Vibrant swaying marigold garlands, dholki beats, glowing diyas, and brass lantern animations for Rasm-e-Heena.',
   },
   Birthday: {
-    title: 'Birthday Invitations',
-    subtitle: 'Boutique floral soirées, archival milestone portraits, and black-tie evening dinner invitations.',
+    title: 'Birthday Video Invitations',
+    subtitle: 'Festive animated birthday cake galas, sparklers, confetti physics, and milestone portrait invitations.',
   },
   Engagement: {
-    title: 'Engagement Invitations',
-    subtitle: 'Timeless Baat Pakki and ring ceremony announcements crafted in pearl ivory and champagne gold.',
+    title: 'Engagement & Mangni Video Invitations',
+    subtitle: 'Romantic Baat Pakki and diamond ring ceremony animated videos adorned with motia jasmine and roses.',
   },
   Anniversary: {
-    title: 'Anniversary Invitations',
-    subtitle: 'Heirloom jubilee keepsakes and romantic memoir cards honouring milestone years together.',
+    title: 'Anniversary Video Invitations',
+    subtitle: 'Candlelit rose garden arch animations and heirloom jubilee keepsakes honouring milestone years together.',
   },
   Party: {
-    title: 'Party Invitations',
-    subtitle: 'Celebratory gatherings and private dinner invitations.',
+    title: 'Party Video Invitations',
+    subtitle: 'Celebratory gatherings and private dinner animated invitations.',
   },
 };
 
@@ -71,9 +71,9 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const heading = fixedCategory
     ? CATEGORY_HEADINGS[fixedCategory]
     : {
-        title: 'All Invitation Designs',
+        title: 'All 30 Animated Video Invitations',
         subtitle:
-          'Explore our complete collection of handcrafted digital invitations across Wedding, Mehndi, Birthday, Engagement, and Anniversary occasions.',
+          'Every Wedding, Mehndi, Birthday, Engagement, and Anniversary card features occasion-matched animated video scenes, live particles, and curated music.',
       };
 
   const availableCategories = ALL_CATEGORIES.filter((cat) =>

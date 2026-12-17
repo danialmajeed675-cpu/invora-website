@@ -124,6 +124,11 @@ const animationStyleSchema = z.enum([
   'peony-float',
   'starlight-shimmer',
   'petals-drift',
+  'palace-gates',
+  'marigold-dholki',
+  'starry-fireworks',
+  'sky-lanterns',
+  'chandelier-sparkle',
 ]);
 
 const musicPresetSchema = z.enum([

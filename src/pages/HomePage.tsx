@@ -32,11 +32,11 @@ const CATEGORY_COPY: Record<InvitationCategory, string> = {
 export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavigate }) => {
   const featured = [
     templates.find((t) => t.id === 'wed-nikkah-arch'),
-    templates.find((t) => t.id === 'wed-walima-portrait'),
-    templates.find((t) => t.id === 'meh-marigold-courtyard'),
-    templates.find((t) => t.id === 'bday-peony-soiree'),
+    templates.find((t) => t.id === 'meh-genda-jhoomar'),
+    templates.find((t) => t.id === 'bday-royal-fireworks'),
     templates.find((t) => t.id === 'eng-ring-solitaire'),
     templates.find((t) => t.id === 'ann-emerald-heirloom'),
+    templates.find((t) => t.id === 'wed-baraat-palki'),
   ].filter(Boolean) as InvitationTemplate[];
 
   return (
@@ -52,7 +52,7 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
               Every Celebration Deserves a Beautiful Invitation.
             </h1>
             <p className="mt-4 text-base sm:text-lg text-[#545D57] leading-relaxed max-w-xl">
-              Create bespoke animated digital invitations for Weddings, Mehndi, Birthdays, Engagements, and Anniversaries—with live customization, Google Maps directions, and curated instrumental music.
+              Create bespoke animated video &amp; digital invitations for Weddings, Mehndi, Birthdays, Engagements, and Anniversaries—with live customization, Google Maps directions, and curated instrumental music.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
@@ -61,22 +61,22 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
                 onClick={() => onNavigate('/invitations')}
                 className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
               >
-                Explore Invitations
+                Explore All 30 Designs
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate('/template/wed-nikkah-arch?mode=envelope')}
+                onClick={() => onNavigate('/template/wed-shahi-jharokha?mode=envelope')}
                 className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold border border-[#CFC1A7] text-[#1D2420] hover:bg-[#F3EDE2] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
               >
-                Open Envelope Demo
+                Watch Animated Video Demo
               </button>
             </div>
 
             <div className="mt-8 pt-6 border-t border-[#E5DCCB] flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#5B635E]">
               <span>Starting from PKR 650</span>
               <span aria-hidden="true">·</span>
-              <span>15 Unique Studio Designs</span>
+              <span>30 Studio &amp; Animated Designs</span>
               <span aria-hidden="true">·</span>
               <span>JazzCash, Easypaisa &amp; Bank Transfer</span>
             </div>
@@ -94,10 +94,10 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
               <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4 text-white">
                 <div>
                   <div className="text-[11px] uppercase tracking-[0.2em] text-[#EFE0BF]">
-                    Animated Keepsake Delivery
+                    30 Occasion-Matched Video Cards
                   </div>
                   <div className="font-display text-2xl font-semibold mt-0.5">
-                    Wax-Seal Envelope &amp; Curated Music
+                    Animated Video &amp; Curated Music
                   </div>
                 </div>
                 <button
@@ -129,7 +129,7 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
             onClick={() => onNavigate('/invitations')}
             className="text-sm font-semibold text-[#0E4032] hover:underline inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
           >
-            View All 15 Designs
+            View All 30 Designs
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
@@ -263,7 +263,7 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
           {[
             {
               step: '01. Select & Customize',
-              body: 'Choose from 15 handcrafted templates, fill in your celebration details, and preview your invitation live.',
+              body: 'Choose from 30 handcrafted & animated templates, fill in your celebration details, and preview your invitation live.',
             },
             {
               step: '02. Manual PKR Payment',

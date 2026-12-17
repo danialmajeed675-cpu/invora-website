@@ -5,6 +5,7 @@ import { formatPkr } from '../utils/api';
 import { musicEngine } from '../utils/musicEngine';
 import { AnimatedEnvelopeStage } from '../components/invitation/AnimatedEnvelopeStage';
 import { InvitationCardRenderer } from '../components/templates/InvitationCardRenderer';
+import { isMelaVideoStyle } from '../utils/melaArtworks';
 
 interface TemplatePreviewPageProps {
   template: InvitationTemplate | null;
@@ -14,13 +15,18 @@ interface TemplatePreviewPageProps {
 }
 
 const ANIMATION_LABELS: Record<InvitationTemplate['animationStyle'], string> = {
-  'royal-arch': 'Royal Arch Rise',
-  'silk-slide': 'Silk Editorial Slide',
-  'velvet-bloom': 'Velvet Crest Bloom',
-  'marigold-swirl': 'Marigold Celebration Reveal',
-  'peony-float': 'Peony Petal Drift',
-  'starlight-shimmer': 'Starlight Soirée Fade',
-  'petals-drift': 'Botanical Leaf Drift',
+  'royal-arch': 'Royal Shadi Arch & Opening Doors',
+  'silk-slide': 'Royal Doors & Silk Story Slide',
+  'velvet-bloom': 'Velvet Chandelier & Sparkle Reveal',
+  'marigold-swirl': 'Swaying Marigolds & Dholki Courtyard',
+  'peony-float': 'Festive Sparkle & Confetti Reveal',
+  'starlight-shimmer': 'Night Fireworks & Fairy Lights',
+  'petals-drift': 'Candlelit Garden Arch & Rose Petals',
+  'palace-gates': 'Mughal Palace Gates Opening',
+  'marigold-dholki': 'Swinging Marigolds & Dholki Courtyard',
+  'starry-fireworks': 'Night Fireworks & Fairy Lights',
+  'sky-lanterns': 'Floating Fanoos Sky Lanterns',
+  'chandelier-sparkle': 'Swaying Chandelier & Golden Sparkles',
 };
 
 export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
@@ -29,18 +35,20 @@ export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
   experience,
   onNavigate,
 }) => {
-  const [viewMode, setViewMode] = useState<'card' | 'envelope'>(() =>
-    typeof window !== 'undefined' && window.location.search.includes('mode=envelope')
-      ? 'envelope'
-      : 'card',
-  );
+  const [viewMode, setViewMode] = useState<'card' | 'envelope'>('envelope');
   const [fullPagePreview, setFullPagePreview] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.search.includes('mode=envelope')) {
+    if (!template) return;
+    if (
+      isMelaVideoStyle(template.animationStyle) ||
+      (typeof window !== 'undefined' && window.location.search.includes('mode=envelope'))
+    ) {
       setViewMode('envelope');
+    } else {
+      setViewMode('card');
     }
-  }, [template?.id]);
+  }, [template?.id, template?.animationStyle]);
 
   if (loading) {
     return (
@@ -133,7 +141,9 @@ export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
                     : 'text-[#545D57] hover:text-[#1D2420]'
                 }`}
               >
-                Envelope &amp; Music Experience
+                {isMelaVideoStyle(template.animationStyle)
+                  ? 'Animated Video Stage'
+                  : 'Envelope & Music Experience'}
               </button>
               <button
                 type="button"
@@ -193,7 +203,8 @@ export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
             <div className="flex items-center gap-2.5">
               <Sparkles className="w-4 h-4 text-[#B89352] shrink-0" />
               <span>
-                Wax-Seal Opening: {ANIMATION_LABELS[template.animationStyle] || 'Signature Reveal'}
+                {isMelaVideoStyle(template.animationStyle) ? 'Video Experience:' : 'Wax-Seal Opening:'}{' '}
+                {ANIMATION_LABELS[template.animationStyle] || 'Signature Reveal'}
               </span>
             </div>
             <div className="flex items-center gap-2.5">

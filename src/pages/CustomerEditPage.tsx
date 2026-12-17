@@ -5,6 +5,7 @@ import { api, normalizeWhatsappHref } from '../utils/api';
 import { InvitationFormFields } from '../components/invitation/InvitationFormFields';
 import { InvitationCardRenderer } from '../components/templates/InvitationCardRenderer';
 import { AnimatedEnvelopeStage } from '../components/invitation/AnimatedEnvelopeStage';
+import { isMelaVideoStyle } from '../utils/melaArtworks';
 
 interface CustomerEditPageProps {
   token: string;
@@ -45,6 +46,9 @@ export const CustomerEditPage: React.FC<CustomerEditPageProps> = ({
         setExpiresAt(res.expiresAt);
         setTemplate(res.template);
         setDetails(res.invitationData);
+        if (isMelaVideoStyle(res.template.animationStyle)) {
+          setPreviewMode('envelope');
+        }
       })
       .catch((err) => {
         if (!active) return;

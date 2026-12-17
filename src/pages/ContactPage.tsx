@@ -75,7 +75,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ settings, onNavigate }
                 onClick={() => onNavigate('/invitations')}
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold border border-[#D4C5AA] text-[#1D2420] hover:bg-[#FAF7F2] rounded-lg transition-colors cursor-pointer"
               >
-                Browse 15 Studio Templates
+                Browse 30 Studio Templates
               </button>
             </div>
           )}

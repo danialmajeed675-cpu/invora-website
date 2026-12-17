@@ -71,7 +71,12 @@ export type AnimationStyle =
   | 'marigold-swirl'
   | 'peony-float'
   | 'starlight-shimmer'
-  | 'petals-drift';
+  | 'petals-drift'
+  | 'palace-gates'
+  | 'marigold-dholki'
+  | 'starry-fireworks'
+  | 'sky-lanterns'
+  | 'chandelier-sparkle';
 
 export type MusicPreset =
   | 'wedding-sitar-harp'

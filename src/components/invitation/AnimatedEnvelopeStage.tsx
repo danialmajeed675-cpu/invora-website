@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { Pause, Play, RotateCcw, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type {
   AnimationStyle,
   ExperienceSettings,
@@ -8,6 +8,8 @@ import type {
 } from '../../types';
 import { InvitationCardRenderer } from '../templates/InvitationCardRenderer';
 import { musicEngine } from '../../utils/musicEngine';
+import { isMelaVideoStyle } from '../../utils/melaArtworks';
+import { MelaVideoStage } from './MelaVideoStage';
 
 interface AnimatedEnvelopeStageProps {
   template: InvitationTemplate;
@@ -18,15 +20,15 @@ interface AnimatedEnvelopeStageProps {
   fullPage?: boolean;
 }
 
-type EnvelopePhase = 'closed' | 'unsealing' | 'sliding' | 'opened';
+type StagePhase = 'closed' | 'unsealing' | 'sliding' | 'opened';
 
 const PACE_DURATIONS: Record<
   ExperienceSettings['animationPace'],
   { unsealMs: number; slideMs: number }
 > = {
-  brisk: { unsealMs: 850, slideMs: 1750 }, // ~2.6s total
-  standard: { unsealMs: 1200, slideMs: 2600 }, // ~3.8s total
-  graceful: { unsealMs: 1500, slideMs: 3200 }, // ~4.7s total
+  brisk: { unsealMs: 900, slideMs: 1400 },
+  standard: { unsealMs: 1200, slideMs: 2100 },
+  graceful: { unsealMs: 1500, slideMs: 2600 },
 };
 
 const PETAL_SPECS = [
@@ -42,15 +44,15 @@ const PETAL_SPECS = [
 function getParticleColor(template: InvitationTemplate): string {
   switch (template.category) {
     case 'Mehndi':
-      return '#E59A1A';
+      return '#F97316';
     case 'Birthday':
-      return '#D68990';
+      return '#F472B6';
     case 'Anniversary':
-      return '#2E7054';
+      return '#FACC15';
     case 'Engagement':
-      return '#C7A05A';
+      return '#FDA4AF';
     default:
-      return '#D8B372';
+      return '#F7C644';
   }
 }
 
@@ -70,7 +72,27 @@ function getRevealClass(style: AnimationStyle): string {
       return 'reveal-starlight-shimmer';
     case 'petals-drift':
       return 'reveal-petals-drift';
+    case 'palace-gates':
+      return 'reveal-palace-gates';
+    case 'marigold-dholki':
+      return 'reveal-marigold-dholki';
+    case 'starry-fireworks':
+      return 'reveal-starry-fireworks';
+    case 'sky-lanterns':
+      return 'reveal-sky-lanterns';
+    case 'chandelier-sparkle':
+      return 'reveal-chandelier-sparkle';
   }
+}
+
+function getContrastInk(hex: string): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return '#FFFFFF';
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.58 ? '#1B1105' : '#FFFFFF';
 }
 
 function PetalParticles({ color, visible }: { color: string; visible: boolean }) {
@@ -93,10 +115,10 @@ function PetalParticles({ color, visible }: { color: string; visible: boolean })
             <path
               d="M12 2C16 6 19 11 16 17C14 21 9 21 7 17C4 11 8 6 12 2Z"
               fill={color}
-              fillOpacity="0.55"
+              fillOpacity="0.65"
             />
           ) : (
-            <circle cx="12" cy="12" r="3.2" fill="#DFBD7C" fillOpacity="0.65" />
+            <circle cx="12" cy="12" r="3.2" fill="#FDE047" fillOpacity="0.7" />
           )}
         </svg>
       ))}
@@ -112,7 +134,7 @@ export const AnimatedEnvelopeStage: React.FC<AnimatedEnvelopeStageProps> = ({
   startOpened = false,
   fullPage = false,
 }) => {
-  const [phase, setPhase] = useState<EnvelopePhase>(startOpened ? 'opened' : 'closed');
+  const [phase, setPhase] = useState<StagePhase>(startOpened ? 'opened' : 'closed');
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const timersRef = useRef<number[]>([]);
@@ -120,7 +142,7 @@ export const AnimatedEnvelopeStage: React.FC<AnimatedEnvelopeStageProps> = ({
   const enablePetals = experience?.enablePetals ?? true;
   const allowMusic = (experience?.enableMusicControls ?? true) && showMusicControls;
   const pace = experience?.animationPace ?? 'standard';
-  const defaultVol = experience?.defaultMusicVolume ?? 0.28;
+  const defaultVol = experience?.defaultMusicVolume ?? 0.32;
 
   const clearTimers = () => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -133,6 +155,20 @@ export const AnimatedEnvelopeStage: React.FC<AnimatedEnvelopeStageProps> = ({
       musicEngine.stop();
     };
   }, []);
+
+  // All 15 Mela-style templates render the dedicated 9:16 Animated Video Cinema Stage
+  if (isMelaVideoStyle(template.animationStyle)) {
+    return (
+      <MelaVideoStage
+        template={template}
+        details={details}
+        experience={experience}
+        showMusicControls={showMusicControls}
+        startOpened={startOpened}
+        fullPage={fullPage}
+      />
+    );
+  }
 
   const startOpeningSequence = () => {
     if (phase !== 'closed') return;
@@ -192,10 +228,10 @@ export const AnimatedEnvelopeStage: React.FC<AnimatedEnvelopeStageProps> = ({
       : `${details.brideName || 'Bride'} & ${details.groomName || 'Groom'}`;
 
   const envBg = template.palette.dark ? template.palette.surface : template.palette.bg || '#FAF2E6';
-  const envText = template.palette.dark ? template.palette.text : template.palette.text || '#1D2420';
-  const envMuted = template.palette.dark ? template.palette.muted : template.palette.muted || '#5B635E';
-  const envBorder = template.palette.border || '#D5C3A2';
-  const envAccent = template.palette.accent || '#B89352';
+  const envText = template.palette.text || '#FFF8EB';
+  const envMuted = template.palette.muted || '#E5D5C0';
+  const envBorder = template.palette.border || '#E6A825';
+  const envAccent = template.palette.accent || '#F7C644';
 
   return (
     <div
@@ -244,11 +280,7 @@ export const AnimatedEnvelopeStage: React.FC<AnimatedEnvelopeStageProps> = ({
                   style={{
                     backgroundColor: musicPlaying ? envAccent : 'rgba(0, 0, 0, 0.34)',
                     borderColor: `${envAccent}80`,
-                    color: musicPlaying
-                      ? envAccent === '#C2410C' || envAccent === '#0E4032'
-                        ? '#FFFFFF'
-                        : '#1B1105'
-                      : '#FFFFFF',
+                    color: musicPlaying ? getContrastInk(envAccent) : '#FFFFFF',
                   }}
                 >
                   {musicPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -335,140 +367,94 @@ export const AnimatedEnvelopeStage: React.FC<AnimatedEnvelopeStageProps> = ({
               fullPage ? 'max-w-2xl px-4 py-6 sm:py-10' : 'max-w-xl py-8 sm:py-12'
             }`}
           >
-            {/* Sliding Card Preview Emerging from Envelope */}
-            {phase === 'sliding' && (
-              <div className="relative z-20 mx-4 sm:mx-8 -mb-24 animate-card-slide-out shadow-xl rounded-xl overflow-hidden border border-[#DFD2BC]">
-                <InvitationCardRenderer template={template} details={details} compact />
-              </div>
-            )}
-
-            {/* Luxury Closed / Opening Envelope */}
-            <div
-              role="button"
-              tabIndex={0}
-              aria-label="Tap to Open Invitation"
-              onClick={startOpeningSequence}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  startOpeningSequence();
-                }
-              }}
-              className={`relative rounded-2xl border-2 shadow-2xl overflow-hidden p-8 sm:p-12 text-center transition-all duration-700 ${
-                fullPage ? 'min-h-[78dvh] sm:min-h-[82dvh] flex flex-col justify-center' : ''
-              } ${
-                phase === 'closed' ? 'cursor-pointer hover:-translate-y-1' : 'pointer-events-none'
-              } ${phase === 'sliding' ? 'opacity-65 translate-y-4 scale-95' : 'opacity-100'}`}
-              style={{
-                backgroundColor: envBg,
-                borderColor: envBorder,
-                color: envText,
-              }}
-            >
-              {/* Floral & Ornamental Corner Filigree */}
-              <svg
-                className="absolute top-3 left-3 w-14 h-14 opacity-50 pointer-events-none"
-                viewBox="0 0 64 64"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M4 44C4 20 20 4 44 4"
-                  stroke={envAccent}
-                  strokeWidth="1.2"
-                  strokeDasharray="3 3"
-                />
-                <circle cx="14" cy="14" r="3" fill={envAccent} fillOpacity="0.6" />
-                <path d="M18 10C22 10 25 14 22 18C18 16 16 13 18 10Z" fill={envAccent} fillOpacity="0.45" />
-              </svg>
-              <svg
-                className="absolute bottom-3 right-3 w-14 h-14 opacity-50 rotate-180 pointer-events-none"
-                viewBox="0 0 64 64"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M4 44C4 20 20 4 44 4"
-                  stroke={envAccent}
-                  strokeWidth="1.2"
-                  strokeDasharray="3 3"
-                />
-                <circle cx="14" cy="14" r="3" fill={envAccent} fillOpacity="0.6" />
-                <path d="M18 10C22 10 25 14 22 18C18 16 16 13 18 10Z" fill={envAccent} fillOpacity="0.45" />
-              </svg>
-
-              {/* Envelope Top Flap (rotates open on click) */}
-              <div
-                className={`envelope-flap absolute inset-x-0 top-0 h-40 pointer-events-none ${
-                  phase !== 'closed' ? 'envelope-flap-open' : ''
-                }`}
-              >
-                <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 400 160" fill="none">
-                  <path
-                    d="M0 0H400L200 135L0 0Z"
-                    fill={template.palette.dark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.45)'}
-                    stroke={envAccent}
-                    strokeOpacity="0.45"
-                    strokeWidth="1.2"
-                  />
-                </svg>
-              </div>
-
-              {/* Envelope Body Pocket Lines */}
-              <svg
-                className="absolute inset-0 w-full h-full pointer-events-none opacity-35"
-                preserveAspectRatio="none"
-                viewBox="0 0 400 280"
-                fill="none"
-              >
-                <path d="M0 280L155 150M400 280L245 150" stroke={envAccent} strokeWidth="1" />
-              </svg>
-
-              {/* Center Content + Golden INVORA Wax Seal */}
-              <div className="relative z-10 py-6 flex flex-col items-center">
-                <div
-                  className="text-[11px] uppercase tracking-[0.26em] font-semibold"
-                  style={{ color: envAccent }}
-                >
-                  {template.category} Invitation Suite
+              {/* Sliding Card Preview Emerging from Envelope */}
+              {phase === 'sliding' && (
+                <div className="relative z-20 mx-4 sm:mx-8 -mb-24 animate-card-slide-out shadow-xl rounded-xl overflow-hidden border border-[#DFD2BC]">
+                  <InvitationCardRenderer template={template} details={details} compact />
                 </div>
-                <h2 className="font-display text-3xl sm:text-4xl font-semibold mt-2.5">
-                  {coupleHeading}
-                </h2>
-                <p className="text-sm mt-1" style={{ color: envMuted }}>
-                  {details.eventTitle}
-                </p>
+              )}
 
-                {/* Embossed Golden Wax Seal */}
+              {/* Luxury Closed / Opening Envelope (for original 15 templates) */}
+              <div
+                role="button"
+                tabIndex={0}
+                aria-label="Tap to Open Invitation"
+                onClick={startOpeningSequence}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    startOpeningSequence();
+                  }
+                }}
+                className={`relative rounded-2xl border-2 shadow-2xl overflow-hidden p-8 sm:p-12 text-center transition-all duration-700 ${
+                  fullPage ? 'min-h-[78dvh] sm:min-h-[82dvh] flex flex-col justify-center' : ''
+                } ${
+                  phase === 'closed' ? 'cursor-pointer hover:-translate-y-1' : 'pointer-events-none'
+                } ${phase === 'sliding' ? 'opacity-65 translate-y-4 scale-95' : 'opacity-100'}`}
+                style={{
+                  backgroundColor: envBg,
+                  borderColor: envBorder,
+                  color: envText,
+                }}
+              >
                 <div
-                  className={`mt-8 flex flex-col items-center ${
-                    phase === 'unsealing' ? 'animate-wax-release' : ''
+                  className={`envelope-flap absolute inset-x-0 top-0 h-40 pointer-events-none ${
+                    phase !== 'closed' ? 'envelope-flap-open' : ''
                   }`}
                 >
-                  <div className="relative w-24 h-24 rounded-full bg-gradient-to-br from-[#DFBD7C] via-[#BA8E44] to-[#8C6526] text-white shadow-lg flex flex-col items-center justify-center border-2 border-[#F6E8C8]/80 transition-transform duration-300 hover:scale-105">
-                    <div className="absolute inset-1.5 rounded-full border border-[#FFF5DB]/40 pointer-events-none" />
-                    <span className="font-display text-xl font-semibold tracking-[0.18em]">
-                      INVORA
-                    </span>
-                    <span className="text-[9px] uppercase tracking-[0.2em] opacity-90 mt-0.5">
-                      Seal
+                  <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 400 160" fill="none">
+                    <path
+                      d="M0 0H400L200 135L0 0Z"
+                      fill={template.palette.dark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.45)'}
+                      stroke={envAccent}
+                      strokeOpacity="0.45"
+                      strokeWidth="1.2"
+                    />
+                  </svg>
+                </div>
+
+                <div className="relative z-10 py-6 flex flex-col items-center">
+                  <div
+                    className="text-[11px] uppercase tracking-[0.26em] font-semibold"
+                    style={{ color: envAccent }}
+                  >
+                    {template.category} Invitation Suite
+                  </div>
+                  <h2 className="font-display text-3xl sm:text-4xl font-semibold mt-2.5">
+                    {coupleHeading}
+                  </h2>
+                  <p className="text-sm mt-1" style={{ color: envMuted }}>
+                    {details.eventTitle}
+                  </p>
+
+                  <div
+                    className={`mt-8 flex flex-col items-center ${
+                      phase === 'unsealing' ? 'animate-wax-release' : ''
+                    }`}
+                  >
+                    <div className="relative w-24 h-24 rounded-full bg-gradient-to-br from-[#DFBD7C] via-[#BA8E44] to-[#8C6526] text-white shadow-lg flex flex-col items-center justify-center border-2 border-[#F6E8C8]/80 transition-transform duration-300 hover:scale-105">
+                      <div className="absolute inset-1.5 rounded-full border border-[#FFF5DB]/40 pointer-events-none" />
+                      <span className="font-display text-xl font-semibold tracking-[0.18em]">
+                        INVORA
+                      </span>
+                      <span className="text-[9px] uppercase tracking-[0.2em] opacity-90 mt-0.5">
+                        Seal
+                      </span>
+                    </div>
+
+                    <span
+                      className="mt-4 px-5 py-2 text-xs font-semibold rounded-lg shadow-sm"
+                      style={{
+                        backgroundColor: envAccent,
+                        color: getContrastInk(envAccent),
+                      }}
+                    >
+                      {phase === 'closed' ? 'Tap to Open Invitation' : 'Opening Your Invitation...'}
                     </span>
                   </div>
-
-                  <span
-                    className="mt-4 px-5 py-2 text-xs font-semibold rounded-lg shadow-sm"
-                    style={{
-                      backgroundColor: envAccent,
-                      color:
-                        envAccent === '#C2410C' || envAccent === '#0E4032' ? '#FFFFFF' : '#1B1105',
-                    }}
-                  >
-                    {phase === 'closed' ? 'Tap to Open Invitation' : 'Opening Your Invitation...'}
-                  </span>
                 </div>
               </div>
             </div>
-          </div>
         ) : (
           <div
             className={`relative z-10 ${

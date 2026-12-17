@@ -45,6 +45,11 @@ const ANIMATION_STYLE_OPTIONS: Array<{ value: AnimationStyle; label: string }> =
   { value: 'peony-float', label: 'Peony Petal Drift' },
   { value: 'starlight-shimmer', label: 'Starlight Soirée Fade' },
   { value: 'petals-drift', label: 'Botanical Leaf Drift' },
+  { value: 'palace-gates', label: 'Mughal Palace Gates Opening (Animated)' },
+  { value: 'marigold-dholki', label: 'Swinging Marigolds & Dholki Courtyard (Animated)' },
+  { value: 'starry-fireworks', label: 'Night Fireworks & Fairy Lights (Animated)' },
+  { value: 'sky-lanterns', label: 'Floating Fanoos Sky Lanterns (Animated)' },
+  { value: 'chandelier-sparkle', label: 'Swaying Chandelier & Golden Sparkles (Animated)' },
 ];
 
 const DESIGN_VARIANT_OPTIONS = [
@@ -53,16 +58,31 @@ const DESIGN_VARIANT_OPTIONS = [
   { value: 'wed-barat-emerald', label: 'Emerald Velvet & Foil' },
   { value: 'wed-nikkah-minimal', label: 'Minimalist Broadsheet' },
   { value: 'wed-garden-rose', label: 'Blush Garden Cameo' },
+  { value: 'wed-shahi-jharokha', label: 'Shahi Jharokha Palace Gates (Animated)' },
+  { value: 'wed-baraat-palki', label: 'Baraat Palki & Fireworks (Animated)' },
+  { value: 'wed-chandni-fanoos', label: 'Chandni Fanoos Lanterns (Animated)' },
   { value: 'meh-marigold-courtyard', label: 'Marigold Festive Frame' },
   { value: 'meh-dholki-arch', label: 'Rasm-e-Heena Mirrorwork' },
   { value: 'meh-sangeet-lantern', label: 'Sangeet Brass Lantern' },
+  { value: 'meh-genda-jhoomar', label: 'Genda Phool Swaying Courtyard (Animated)' },
+  { value: 'meh-dholki-diya', label: 'Rangoli Dholki & Fairy Lights (Animated)' },
+  { value: 'meh-sangeet-fireworks', label: 'Shab-e-Mehndi Fireworks (Animated)' },
   { value: 'bday-peony-soiree', label: 'Blush Peony Ribbon' },
   { value: 'bday-editorial-polaroid', label: 'Atelier Keepsake Portrait' },
   { value: 'bday-nocturne-gold', label: 'Midnight Art-Deco Gold' },
+  { value: 'bday-royal-fireworks', label: 'Midnight Fireworks Gala (Animated)' },
+  { value: 'bday-floating-lanterns', label: 'Wish Lanterns & Confetti (Animated)' },
+  { value: 'bday-chandelier-gala', label: 'Crystal Chandelier Soirée (Animated)' },
   { value: 'eng-ring-solitaire', label: 'Promise & Jasmine Crest' },
+  { value: 'eng-mahal-gates', label: 'Shahi Mangni Palace Gates (Animated)' },
+  { value: 'eng-lantern-promise', label: 'Roshni Lantern Ring Suite (Animated)' },
+  { value: 'eng-chandelier-nikkah', label: 'Sheesh Mahal Chandelier (Animated)' },
   { value: 'ann-emerald-heirloom', label: 'Heirloom Eucalyptus Crest' },
   { value: 'ann-silver-memoir', label: 'Golden Memoir Portrait' },
   { value: 'ann-blush-sonnet', label: 'Blush Linen Sonnet' },
+  { value: 'ann-palace-jubilee', label: 'Royal Jubilee Palace Doors (Animated)' },
+  { value: 'ann-fireworks-memoir', label: 'Golden Milestone Fireworks (Animated)' },
+  { value: 'ann-chandelier-velvet', label: 'Velvet Chandelier Waltz (Animated)' },
 ];
 
 interface AdminDashboardPageProps {
