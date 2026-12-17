@@ -1,0 +1,6 @@
+{
+  "name": "INVORA — Digital Invitation Studio",
+  "description": "Every Celebration Deserves a Beautiful Invitation. Luxury digital invitations for weddings, mehndi, birthdays, engagements, and anniversaries in Pakistan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

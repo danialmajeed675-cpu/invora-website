@@ -1,0 +1,474 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTokenHash(hash) {
+      return hash is string && hash.size() == 64 && hash.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['Wedding', 'Mehndi', 'Birthday', 'Engagement', 'Anniversary', 'Party'];
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'danialmajeed675@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role in ['admin', 'super_admin'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidTemplate(data) {
+      return data.keys().hasAll(['id', 'name', 'category', 'designKey', 'description', 'pricePkr', 'supportsPhoto', 'isFeatured', 'isActive', 'accentColor', 'styleTag', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'category', 'designKey', 'description', 'pricePkr', 'supportsPhoto', 'isFeatured', 'isActive', 'accentColor', 'styleTag', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        isValidCategory(data.category) &&
+        data.designKey is string && data.designKey.size() >= 2 && data.designKey.size() <= 80 &&
+        data.description is string && data.description.size() >= 4 && data.description.size() <= 400 &&
+        data.pricePkr is number && data.pricePkr >= 0 && data.pricePkr <= 1000000 &&
+        data.supportsPhoto is bool &&
+        data.isFeatured is bool &&
+        data.isActive is bool &&
+        data.accentColor is string && data.accentColor.size() >= 4 && data.accentColor.size() <= 32 &&
+        data.styleTag is string && data.styleTag.size() >= 2 && data.styleTag.size() <= 60 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['id', 'name', 'whatsapp', 'city', 'isDemo', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'name', 'whatsapp', 'city', 'isDemo', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.whatsapp is string && data.whatsapp.size() >= 7 && data.whatsapp.size() <= 32 &&
+        data.city is string && data.city.size() <= 80 &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'id', 'orderCode', 'customerId', 'customerName', 'customerWhatsapp',
+          'category', 'templateId', 'templateName', 'pricePkr', 'supportsPhoto',
+          'paymentStatus', 'editStatus', 'editLinkStatus', 'finalLinkStatus',
+          'invitationId', 'activeTokenHash', 'publicSlug', 'paymentReference',
+          'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'orderCode', 'customerId', 'customerName', 'customerWhatsapp',
+          'category', 'templateId', 'templateName', 'pricePkr', 'supportsPhoto',
+          'paymentStatus', 'editStatus', 'editLinkStatus', 'finalLinkStatus',
+          'invitationId', 'activeTokenHash', 'publicSlug', 'paymentReference',
+          'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 40 &&
+        isValidId(data.customerId) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+        data.customerWhatsapp is string && data.customerWhatsapp.size() >= 7 && data.customerWhatsapp.size() <= 32 &&
+        isValidCategory(data.category) &&
+        isValidId(data.templateId) &&
+        data.templateName is string && data.templateName.size() >= 2 && data.templateName.size() <= 100 &&
+        data.pricePkr is number && data.pricePkr >= 0 && data.pricePkr <= 1000000 &&
+        data.supportsPhoto is bool &&
+        data.paymentStatus in ['Payment Pending', 'Payment Verified'] &&
+        data.editStatus in ['Payment Pending', 'Payment Verified', 'Edit Link Generated', 'Editing Pending', 'Pending Review', 'Approved / Active', 'Changes Requested', 'Deactivated'] &&
+        data.editLinkStatus in ['Not Generated', 'Active', 'Used', 'Revoked'] &&
+        data.finalLinkStatus in ['Not Published', 'Active', 'Deactivated'] &&
+        isValidId(data.invitationId) &&
+        data.activeTokenHash is string && data.activeTokenHash.size() <= 64 &&
+        data.publicSlug is string && data.publicSlug.size() <= 128 &&
+        data.paymentReference is string && data.paymentReference.size() <= 120 &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInvitation(data) {
+      return data.keys().hasAll([
+          'id', 'orderId', 'orderCode', 'category', 'templateId', 'designKey',
+          'supportsPhoto', 'status', 'isPublished', 'publicSlug', 'activeTokenHash',
+          'brideName', 'groomName', 'celebrantName', 'eventTitle', 'eventDate',
+          'eventTime', 'venueName', 'venueAddress', 'message', 'mapsLink',
+          'customerWhatsapp', 'extraDetails', 'photoUrl', 'isDemo',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'orderId', 'orderCode', 'category', 'templateId', 'designKey',
+          'supportsPhoto', 'status', 'isPublished', 'publicSlug', 'activeTokenHash',
+          'brideName', 'groomName', 'celebrantName', 'eventTitle', 'eventDate',
+          'eventTime', 'venueName', 'venueAddress', 'message', 'mapsLink',
+          'customerWhatsapp', 'extraDetails', 'photoUrl', 'isDemo',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.orderId) &&
+        data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 40 &&
+        isValidCategory(data.category) &&
+        isValidId(data.templateId) &&
+        data.designKey is string && data.designKey.size() >= 2 && data.designKey.size() <= 80 &&
+        data.supportsPhoto is bool &&
+        data.status in ['Editing Pending', 'Pending Review', 'Approved / Active', 'Changes Requested', 'Deactivated'] &&
+        data.isPublished is bool &&
+        data.publicSlug is string && data.publicSlug.size() <= 128 &&
+        data.activeTokenHash is string && data.activeTokenHash.size() <= 64 &&
+        data.brideName is string && data.brideName.size() <= 100 &&
+        data.groomName is string && data.groomName.size() <= 100 &&
+        data.celebrantName is string && data.celebrantName.size() <= 100 &&
+        data.eventTitle is string && data.eventTitle.size() <= 140 &&
+        data.eventDate is string && data.eventDate.size() <= 60 &&
+        data.eventTime is string && data.eventTime.size() <= 60 &&
+        data.venueName is string && data.venueName.size() <= 160 &&
+        data.venueAddress is string && data.venueAddress.size() <= 240 &&
+        data.message is string && data.message.size() <= 800 &&
+        data.mapsLink is string && data.mapsLink.size() <= 400 &&
+        data.customerWhatsapp is string && data.customerWhatsapp.size() <= 32 &&
+        data.extraDetails is string && data.extraDetails.size() <= 400 &&
+        data.photoUrl is string && data.photoUrl.size() <= 400000 &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEditToken(data) {
+      return data.keys().hasAll([
+          'tokenHash', 'orderId', 'orderCode', 'invitationId',
+          'status', 'used', 'expiresAt', 'prefill', 'createdAt', 'usedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tokenHash', 'orderId', 'orderCode', 'invitationId',
+          'status', 'used', 'expiresAt', 'prefill', 'createdAt', 'usedAt'
+        ]) &&
+        isValidTokenHash(data.tokenHash) &&
+        isValidId(data.orderId) &&
+        data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 40 &&
+        isValidId(data.invitationId) &&
+        data.status in ['active', 'used', 'revoked'] &&
+        data.used is bool &&
+        data.expiresAt is timestamp &&
+        data.prefill is map &&
+        data.prefill.keys().size() <= 25 &&
+        data.createdAt is timestamp &&
+        (data.usedAt == null || data.usedAt is timestamp);
+    }
+
+    function isValidTokenReceipt(data) {
+      return data.keys().hasAll(['used', 'createdAt']) &&
+        data.keys().hasOnly(['used', 'createdAt']) &&
+        data.used == true &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPublicLink(data) {
+      return data.keys().hasAll([
+          'slug', 'orderId', 'invitationId', 'category', 'designKey',
+          'supportsPhoto', 'isActive', 'brideName', 'groomName', 'celebrantName',
+          'eventTitle', 'eventDate', 'eventTime', 'venueName', 'venueAddress',
+          'message', 'mapsLink', 'customerWhatsapp', 'extraDetails', 'photoUrl',
+          'isDemo', 'publishedAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'orderId', 'invitationId', 'category', 'designKey',
+          'supportsPhoto', 'isActive', 'brideName', 'groomName', 'celebrantName',
+          'eventTitle', 'eventDate', 'eventTime', 'venueName', 'venueAddress',
+          'message', 'mapsLink', 'customerWhatsapp', 'extraDetails', 'photoUrl',
+          'isDemo', 'publishedAt', 'updatedAt'
+        ]) &&
+        isValidId(data.slug) &&
+        isValidId(data.orderId) &&
+        isValidId(data.invitationId) &&
+        isValidCategory(data.category) &&
+        data.designKey is string && data.designKey.size() >= 2 && data.designKey.size() <= 80 &&
+        data.supportsPhoto is bool &&
+        data.isActive is bool &&
+        data.brideName is string && data.brideName.size() <= 100 &&
+        data.groomName is string && data.groomName.size() <= 100 &&
+        data.celebrantName is string && data.celebrantName.size() <= 100 &&
+        data.eventTitle is string && data.eventTitle.size() <= 140 &&
+        data.eventDate is string && data.eventDate.size() <= 60 &&
+        data.eventTime is string && data.eventTime.size() <= 60 &&
+        data.venueName is string && data.venueName.size() <= 160 &&
+        data.venueAddress is string && data.venueAddress.size() <= 240 &&
+        data.message is string && data.message.size() <= 800 &&
+        data.mapsLink is string && data.mapsLink.size() <= 400 &&
+        data.customerWhatsapp is string && data.customerWhatsapp.size() <= 32 &&
+        data.extraDetails is string && data.extraDetails.size() <= 400 &&
+        data.photoUrl is string && data.photoUrl.size() <= 400000 &&
+        data.isDemo is bool &&
+        data.publishedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll([
+          'id', 'orderId', 'orderCode', 'customerName', 'customerWhatsapp',
+          'amountPkr', 'method', 'reference', 'status', 'isDemo',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'orderId', 'orderCode', 'customerName', 'customerWhatsapp',
+          'amountPkr', 'method', 'reference', 'status', 'isDemo',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.orderId) &&
+        data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 40 &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+        data.customerWhatsapp is string && data.customerWhatsapp.size() >= 7 && data.customerWhatsapp.size() <= 32 &&
+        data.amountPkr is number && data.amountPkr >= 0 && data.amountPkr <= 1000000 &&
+        data.method in ['Pending', 'JazzCash', 'Easypaisa', 'Bank Transfer'] &&
+        data.reference is string && data.reference.size() <= 120 &&
+        data.status in ['Pending', 'Verified'] &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'adminWhatsapp', 'jazzCashTitle', 'jazzCashNumber',
+          'easypaisaTitle', 'easypaisaNumber', 'bankName',
+          'bankAccountTitle', 'bankIban', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'adminWhatsapp', 'jazzCashTitle', 'jazzCashNumber',
+          'easypaisaTitle', 'easypaisaNumber', 'bankName',
+          'bankAccountTitle', 'bankIban', 'updatedAt'
+        ]) &&
+        data.adminWhatsapp is string && data.adminWhatsapp.size() >= 7 && data.adminWhatsapp.size() <= 32 &&
+        data.jazzCashTitle is string && data.jazzCashTitle.size() <= 100 &&
+        data.jazzCashNumber is string && data.jazzCashNumber.size() <= 40 &&
+        data.easypaisaTitle is string && data.easypaisaTitle.size() <= 100 &&
+        data.easypaisaNumber is string && data.easypaisaNumber.size() <= 40 &&
+        data.bankName is string && data.bankName.size() <= 100 &&
+        data.bankAccountTitle is string && data.bankAccountTitle.size() <= 120 &&
+        data.bankIban is string && data.bankIban.size() <= 64 &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Health check document for SDK testConnection()
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Admin roster
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isSignedIn() && request.auth.uid == uid));
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isValidAdminUser(incoming()) && isAdmin() && incoming().createdAt == request.time;
+      allow update: if isValidId(uid) && isValidAdminUser(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // Invitation templates catalog
+    match /templates/{templateId} {
+      allow get: if isValidId(templateId) && (resource.data.isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(templateId) && isValidTemplate(incoming()) && isAdmin() && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(templateId) && isValidTemplate(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isValidId(templateId) && isAdmin();
+    }
+
+    // Customer contact PII (Admin only read/update/delete; customer create allowed on new order)
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(customerId) && isValidCustomer(incoming()) && incoming().createdAt == request.time && (
+        isAdmin() || incoming().isDemo == false
+      );
+      allow update: if isValidId(customerId) && isValidCustomer(incoming()) && isAdmin() && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(customerId) && isAdmin();
+    }
+
+    // Orders
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId) && isValidOrder(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && (
+        isAdmin() || (
+          incoming().paymentStatus == 'Payment Pending' &&
+          incoming().editStatus == 'Payment Pending' &&
+          incoming().editLinkStatus == 'Not Generated' &&
+          incoming().finalLinkStatus == 'Not Published' &&
+          incoming().activeTokenHash == '' &&
+          incoming().publicSlug == '' &&
+          incoming().paymentReference == '' &&
+          incoming().isDemo == false
+        )
+      );
+      allow update: if isValidId(orderId) && isValidOrder(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && (
+        isAdmin() || (
+          // Customer atomic one-time edit token submission -> Pending Review
+          incoming().diff(existing()).affectedKeys().hasOnly(['editStatus', 'editLinkStatus', 'updatedAt']) &&
+          existing().editStatus in ['Edit Link Generated', 'Editing Pending', 'Changes Requested'] &&
+          incoming().editStatus == 'Pending Review' &&
+          incoming().editLinkStatus == 'Used' &&
+          isValidTokenHash(existing().activeTokenHash) &&
+          get(/databases/$(database)/documents/edit_tokens/$(existing().activeTokenHash)).data.used == false &&
+          getAfter(/databases/$(database)/documents/edit_tokens/$(existing().activeTokenHash)).data.used == true
+        )
+      );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Customer Invitations (Private draft & review records)
+    match /invitations/{invitationId} {
+      allow get: if isValidId(invitationId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(invitationId) && isValidInvitation(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && (
+        isAdmin() || (
+          incoming().status == 'Editing Pending' &&
+          incoming().isPublished == false &&
+          incoming().publicSlug == '' &&
+          incoming().activeTokenHash == '' &&
+          incoming().isDemo == false
+        )
+      );
+      allow update: if isValidId(invitationId) && isValidInvitation(incoming()) && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && (
+        isAdmin() || (
+          // Customer atomic one-time edit token submission -> Pending Review (cannot publish!)
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'brideName', 'groomName', 'celebrantName', 'eventTitle', 'eventDate',
+            'eventTime', 'venueName', 'venueAddress', 'message', 'mapsLink',
+            'customerWhatsapp', 'extraDetails', 'photoUrl', 'status', 'updatedAt'
+          ]) &&
+          existing().isPublished == false &&
+          incoming().isPublished == false &&
+          existing().status in ['Editing Pending', 'Changes Requested'] &&
+          incoming().status == 'Pending Review' &&
+          (incoming().supportsPhoto == true || incoming().photoUrl == '') &&
+          isValidTokenHash(existing().activeTokenHash) &&
+          get(/databases/$(database)/documents/edit_tokens/$(existing().activeTokenHash)).data.used == false &&
+          getAfter(/databases/$(database)/documents/edit_tokens/$(existing().activeTokenHash)).data.used == true
+        )
+      );
+      allow delete: if isValidId(invitationId) && isAdmin();
+    }
+
+    // One-time SHA-256 Edit Link Tokens
+    match /edit_tokens/{tokenHash} {
+      allow get: if isAdmin() || (
+        isValidTokenHash(tokenHash) &&
+        resource.data.used == false &&
+        resource.data.status == 'active' &&
+        resource.data.expiresAt > request.time
+      );
+      allow list: if isAdmin();
+      allow create: if isValidTokenHash(tokenHash) && isValidEditToken(incoming()) && isAdmin() &&
+        incoming().tokenHash == tokenHash &&
+        incoming().used == false &&
+        incoming().status == 'active' &&
+        incoming().usedAt == null &&
+        incoming().createdAt == request.time;
+      allow update: if isValidTokenHash(tokenHash) && isValidEditToken(incoming()) && incoming().createdAt == existing().createdAt && (
+        isAdmin() || (
+          // Atomic one-time consumption synced with invitation & order Pending Review
+          incoming().diff(existing()).affectedKeys().hasOnly(['used', 'status', 'usedAt']) &&
+          existing().used == false &&
+          existing().status == 'active' &&
+          existing().expiresAt > request.time &&
+          incoming().used == true &&
+          incoming().status == 'used' &&
+          incoming().usedAt == request.time &&
+          getAfter(/databases/$(database)/documents/invitations/$(existing().invitationId)).data.status == 'Pending Review' &&
+          getAfter(/databases/$(database)/documents/orders/$(existing().orderId)).data.editStatus == 'Pending Review'
+        )
+      );
+      allow delete: if isValidTokenHash(tokenHash) && isAdmin();
+    }
+
+    // Zero-PII consumption receipts so expired/used link pages can display confirmation
+    match /token_receipts/{tokenHash} {
+      allow get: if isValidTokenHash(tokenHash);
+      allow list: if isAdmin();
+      allow create: if isValidTokenHash(tokenHash) && isValidTokenReceipt(incoming()) &&
+        incoming().createdAt == request.time && (
+          isAdmin() || (
+            get(/databases/$(database)/documents/edit_tokens/$(tokenHash)).data.used == false &&
+            getAfter(/databases/$(database)/documents/edit_tokens/$(tokenHash)).data.used == true
+          )
+        );
+      allow update, delete: if isValidTokenHash(tokenHash) && isAdmin();
+    }
+
+    // View-only Public Invitation Links
+    match /public_links/{slug} {
+      allow get: if isValidId(slug) && (isAdmin() || resource.data.isActive == true);
+      allow list: if isAdmin();
+      allow create: if isValidId(slug) && isValidPublicLink(incoming()) && isAdmin() &&
+        incoming().slug == slug &&
+        incoming().publishedAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(slug) && isValidPublicLink(incoming()) && isAdmin() &&
+        incoming().slug == existing().slug &&
+        incoming().publishedAt == existing().publishedAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(slug) && isAdmin();
+    }
+
+    // Payment verification records
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(paymentId) && isValidPayment(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && (
+        isAdmin() || (
+          incoming().status == 'Pending' &&
+          incoming().method == 'Pending' &&
+          incoming().reference == '' &&
+          incoming().isDemo == false
+        )
+      );
+      allow update: if isValidId(paymentId) && isValidPayment(incoming()) && isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    // Business settings (manual payment accounts & support WhatsApp)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'business' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId) && isValidSettings(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isValidSettings(incoming()) && isAdmin() && incoming().updatedAt == request.time;
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,254 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized INVORA administrator profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "super_admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "InvitationTemplate": {
+      "title": "InvitationTemplate",
+      "description": "Digital invitation template definition with category, pricing in PKR, and photo support.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "category": { "type": "string", "enum": ["Wedding", "Mehndi", "Birthday", "Engagement", "Anniversary", "Party"] },
+        "designKey": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 4, "maxLength": 400 },
+        "pricePkr": { "type": "number" },
+        "supportsPhoto": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "accentColor": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "styleTag": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "category", "designKey", "description", "pricePkr", "supportsPhoto", "isFeatured", "isActive", "accentColor", "styleTag", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer contact record (PII protected to admins only).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "whatsapp": { "type": "string", "minLength": 7, "maxLength": 32 },
+        "city": { "type": "string", "maxLength": 80 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "whatsapp", "city", "isDemo", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer invitation order tracking payment, one-time edit link, review, and publishing status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerWhatsapp": { "type": "string", "minLength": 7, "maxLength": 32 },
+        "category": { "type": "string", "enum": ["Wedding", "Mehndi", "Birthday", "Engagement", "Anniversary", "Party"] },
+        "templateId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "templateName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "pricePkr": { "type": "number" },
+        "supportsPhoto": { "type": "boolean" },
+        "paymentStatus": { "type": "string", "enum": ["Payment Pending", "Payment Verified"] },
+        "editStatus": { "type": "string", "enum": ["Payment Pending", "Payment Verified", "Edit Link Generated", "Editing Pending", "Pending Review", "Approved / Active", "Changes Requested", "Deactivated"] },
+        "editLinkStatus": { "type": "string", "enum": ["Not Generated", "Active", "Used", "Revoked"] },
+        "finalLinkStatus": { "type": "string", "enum": ["Not Published", "Active", "Deactivated"] },
+        "invitationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "activeTokenHash": { "type": "string", "maxLength": 64 },
+        "publicSlug": { "type": "string", "maxLength": 128 },
+        "paymentReference": { "type": "string", "maxLength": 120 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderCode", "customerId", "customerName", "customerWhatsapp", "category", "templateId", "templateName", "pricePkr", "supportsPhoto", "paymentStatus", "editStatus", "editLinkStatus", "finalLinkStatus", "invitationId", "activeTokenHash", "publicSlug", "paymentReference", "isDemo", "createdAt", "updatedAt"]
+    },
+    "CustomerInvitation": {
+      "title": "CustomerInvitation",
+      "description": "Customer's private editable invitation content.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "category": { "type": "string", "enum": ["Wedding", "Mehndi", "Birthday", "Engagement", "Anniversary", "Party"] },
+        "templateId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "designKey": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "supportsPhoto": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["Editing Pending", "Pending Review", "Approved / Active", "Changes Requested", "Deactivated"] },
+        "isPublished": { "type": "boolean" },
+        "publicSlug": { "type": "string", "maxLength": 128 },
+        "activeTokenHash": { "type": "string", "maxLength": 64 },
+        "brideName": { "type": "string", "maxLength": 100 },
+        "groomName": { "type": "string", "maxLength": 100 },
+        "celebrantName": { "type": "string", "maxLength": 100 },
+        "eventTitle": { "type": "string", "maxLength": 140 },
+        "eventDate": { "type": "string", "maxLength": 60 },
+        "eventTime": { "type": "string", "maxLength": 60 },
+        "venueName": { "type": "string", "maxLength": 160 },
+        "venueAddress": { "type": "string", "maxLength": 240 },
+        "message": { "type": "string", "maxLength": 800 },
+        "mapsLink": { "type": "string", "maxLength": 400 },
+        "customerWhatsapp": { "type": "string", "maxLength": 32 },
+        "extraDetails": { "type": "string", "maxLength": 400 },
+        "photoUrl": { "type": "string", "maxLength": 400000 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "orderCode", "category", "templateId", "designKey", "supportsPhoto", "status", "isPublished", "publicSlug", "activeTokenHash", "brideName", "groomName", "celebrantName", "eventTitle", "eventDate", "eventTime", "venueName", "venueAddress", "message", "mapsLink", "customerWhatsapp", "extraDetails", "photoUrl", "isDemo", "createdAt", "updatedAt"]
+    },
+    "EditLinkToken": {
+      "title": "EditLinkToken",
+      "description": "Single-use SHA-256 hashed edit link token with prefill snapshot.",
+      "type": "object",
+      "properties": {
+        "tokenHash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "invitationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["active", "used", "revoked"] },
+        "used": { "type": "boolean" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "prefill": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "usedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tokenHash", "orderId", "orderCode", "invitationId", "status", "used", "expiresAt", "prefill", "createdAt"]
+    },
+    "TokenReceipt": {
+      "title": "TokenReceipt",
+      "description": "Zero-PII receipt written atomically when an edit token is consumed.",
+      "type": "object",
+      "properties": {
+        "used": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["used", "createdAt"]
+    },
+    "PublicInvitationLink": {
+      "title": "PublicInvitationLink",
+      "description": "View-only published public invitation accessible to guests.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invitationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["Wedding", "Mehndi", "Birthday", "Engagement", "Anniversary", "Party"] },
+        "designKey": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "supportsPhoto": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "brideName": { "type": "string", "maxLength": 100 },
+        "groomName": { "type": "string", "maxLength": 100 },
+        "celebrantName": { "type": "string", "maxLength": 100 },
+        "eventTitle": { "type": "string", "maxLength": 140 },
+        "eventDate": { "type": "string", "maxLength": 60 },
+        "eventTime": { "type": "string", "maxLength": 60 },
+        "venueName": { "type": "string", "maxLength": 160 },
+        "venueAddress": { "type": "string", "maxLength": 240 },
+        "message": { "type": "string", "maxLength": 800 },
+        "mapsLink": { "type": "string", "maxLength": 400 },
+        "customerWhatsapp": { "type": "string", "maxLength": 32 },
+        "extraDetails": { "type": "string", "maxLength": 400 },
+        "photoUrl": { "type": "string", "maxLength": 400000 },
+        "isDemo": { "type": "boolean" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "orderId", "invitationId", "category", "designKey", "supportsPhoto", "isActive", "brideName", "groomName", "celebrantName", "eventTitle", "eventDate", "eventTime", "venueName", "venueAddress", "message", "mapsLink", "customerWhatsapp", "extraDetails", "photoUrl", "isDemo", "publishedAt", "updatedAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Manual payment verification record (JazzCash, Easypaisa, Bank Transfer).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerWhatsapp": { "type": "string", "minLength": 7, "maxLength": 32 },
+        "amountPkr": { "type": "number" },
+        "method": { "type": "string", "enum": ["Pending", "JazzCash", "Easypaisa", "Bank Transfer"] },
+        "reference": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Pending", "Verified"] },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "orderCode", "customerName", "customerWhatsapp", "amountPkr", "method", "reference", "status", "isDemo", "createdAt", "updatedAt"]
+    },
+    "BusinessSettings": {
+      "title": "BusinessSettings",
+      "description": "INVORA manual payment instructions and support WhatsApp settings.",
+      "type": "object",
+      "properties": {
+        "adminWhatsapp": { "type": "string", "minLength": 7, "maxLength": 32 },
+        "jazzCashTitle": { "type": "string", "maxLength": 100 },
+        "jazzCashNumber": { "type": "string", "maxLength": 40 },
+        "easypaisaTitle": { "type": "string", "maxLength": 100 },
+        "easypaisaNumber": { "type": "string", "maxLength": 40 },
+        "bankName": { "type": "string", "maxLength": 100 },
+        "bankAccountTitle": { "type": "string", "maxLength": 120 },
+        "bankIban": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminWhatsapp", "jazzCashTitle", "jazzCashNumber", "easypaisaTitle", "easypaisaNumber", "bankName", "bankAccountTitle", "bankIban", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized INVORA administrator records."
+    },
+    "/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/InvitationTemplate" },
+      "description": "Catalog of digital invitation templates across categories."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer contact profiles (admin-only readable)."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders tracking payment, edit links, and approval statuses."
+    },
+    "/invitations/{invitationId}": {
+      "schema": { "$ref": "#/entities/CustomerInvitation" },
+      "description": "Editable invitation details linked to customer orders."
+    },
+    "/edit_tokens/{tokenHash}": {
+      "schema": { "$ref": "#/entities/EditLinkToken" },
+      "description": "Single-use SHA-256 hashed edit link tokens."
+    },
+    "/token_receipts/{tokenHash}": {
+      "schema": { "$ref": "#/entities/TokenReceipt" },
+      "description": "Zero-PII atomic consumption receipts for used one-time tokens."
+    },
+    "/public_links/{slug}": {
+      "schema": { "$ref": "#/entities/PublicInvitationLink" },
+      "description": "View-only published public invitations."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Manual payment verification logs."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BusinessSettings" },
+      "description": "INVORA business contact and manual payment instructions."
+    }
+  }
+}

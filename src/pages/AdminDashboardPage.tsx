@@ -1,0 +1,1937 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  Edit3,
+  ExternalLink,
+  Eye,
+  ImagePlus,
+  KeyRound,
+  LogOut,
+  MessageCircle,
+  Music,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldOff,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import type {
+  AdminStats,
+  AnimationStyle,
+  InvitationCategory,
+  InvitationDetails,
+  InvitationTemplate,
+  MusicPreset,
+  OrderRecord,
+  OrderStatus,
+  PaymentStatus,
+  SiteSettings,
+} from '../types';
+import { ALL_CATEGORIES } from '../types';
+import { api, formatPkr, normalizeWhatsappHref } from '../utils/api';
+import { MUSIC_PRESET_CONFIGS } from '../utils/musicEngine';
+import { InvitationCardRenderer } from '../components/templates/InvitationCardRenderer';
+import { InvitationFormFields } from '../components/invitation/InvitationFormFields';
+
+const ANIMATION_STYLE_OPTIONS: Array<{ value: AnimationStyle; label: string }> = [
+  { value: 'royal-arch', label: 'Royal Arch Rise (Regal Fade & Lift)' },
+  { value: 'silk-slide', label: 'Silk Editorial Slide' },
+  { value: 'velvet-bloom', label: 'Velvet Crest Bloom' },
+  { value: 'marigold-swirl', label: 'Marigold Celebration Reveal' },
+  { value: 'peony-float', label: 'Peony Petal Drift' },
+  { value: 'starlight-shimmer', label: 'Starlight Soirée Fade' },
+  { value: 'petals-drift', label: 'Botanical Leaf Drift' },
+];
+
+const DESIGN_VARIANT_OPTIONS = [
+  { value: 'wed-nikkah-arch', label: 'Mughal Arch Floral' },
+  { value: 'wed-walima-portrait', label: 'Editorial Split Portrait' },
+  { value: 'wed-barat-emerald', label: 'Emerald Velvet & Foil' },
+  { value: 'wed-nikkah-minimal', label: 'Minimalist Broadsheet' },
+  { value: 'wed-garden-rose', label: 'Blush Garden Cameo' },
+  { value: 'meh-marigold-courtyard', label: 'Marigold Festive Frame' },
+  { value: 'meh-dholki-arch', label: 'Rasm-e-Heena Mirrorwork' },
+  { value: 'meh-sangeet-lantern', label: 'Sangeet Brass Lantern' },
+  { value: 'bday-peony-soiree', label: 'Blush Peony Ribbon' },
+  { value: 'bday-editorial-polaroid', label: 'Atelier Keepsake Portrait' },
+  { value: 'bday-nocturne-gold', label: 'Midnight Art-Deco Gold' },
+  { value: 'eng-ring-solitaire', label: 'Promise & Jasmine Crest' },
+  { value: 'ann-emerald-heirloom', label: 'Heirloom Eucalyptus Crest' },
+  { value: 'ann-silver-memoir', label: 'Golden Memoir Portrait' },
+  { value: 'ann-blush-sonnet', label: 'Blush Linen Sonnet' },
+];
+
+interface AdminDashboardPageProps {
+  token: string;
+  adminEmail: string;
+  onLogout: () => void;
+  onTemplatesChanged: () => void;
+  onSettingsChanged: () => void;
+}
+
+const ORDER_STATUS_OPTIONS: Array<OrderStatus | 'All'> = [
+  'All',
+  'Pending Payment',
+  'Paid',
+  'Edit Link Generated',
+  'Pending Review',
+  'Approved',
+  'Rejected',
+  'Completed',
+  'Cancelled',
+];
+
+function StatusTag({ label }: { label: string }) {
+  const styles: Record<string, string> = {
+    'Pending Payment': 'bg-[#FEF9EC] text-[#8A5A00] border-[#EAD498]',
+    Paid: 'bg-[#EEF5F0] text-[#0E4032] border-[#C8DFD1]',
+    'Edit Link Generated': 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]',
+    'Pending Review': 'bg-[#FFF7ED] text-[#9A3412] border-[#FED7AA]',
+    Approved: 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]',
+    Completed: 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]',
+    Rejected: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]',
+    Cancelled: 'bg-[#F3F4F6] text-[#4B5563] border-[#D1D5DB]',
+    Active: 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]',
+    Used: 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]',
+    Revoked: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]',
+    Expired: 'bg-[#F3F4F6] text-[#4B5563] border-[#D1D5DB]',
+  };
+  const cls = styles[label] || 'bg-[#F3F4F6] text-[#374151] border-[#D1D5DB]';
+  return (
+    <span className={`inline-block px-2 py-0.5 text-[11px] font-semibold rounded border ${cls} whitespace-nowrap`}>
+      {label}
+    </span>
+  );
+}
+
+export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
+  token,
+  adminEmail,
+  onLogout,
+  onTemplatesChanged,
+  onSettingsChanged,
+}) => {
+  const [activeTab, setActiveTab] = useState<'orders' | 'templates' | 'settings'>('orders');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [toast, setToast] = useState('');
+
+  const [stats, setStats] = useState<AdminStats>({
+    totalOrders: 0,
+    pendingPayments: 0,
+    verifiedPayments: 0,
+    pendingReview: 0,
+    approvedOrders: 0,
+    activeInvitations: 0,
+  });
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [templates, setTemplates] = useState<InvitationTemplate[]>([]);
+  const [settings, setSettings] = useState<SiteSettings | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null);
+  const [generatedEditUrl, setGeneratedEditUrl] = useState<string | null>(null);
+  const [referenceNote, setReferenceNote] = useState('');
+  const [adminNotesDraft, setAdminNotesDraft] = useState('');
+  const [editingCustomerData, setEditingCustomerData] = useState(false);
+  const [customerDataDraft, setCustomerDataDraft] = useState<InvitationDetails | null>(null);
+  const [busyAction, setBusyAction] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Add Template State
+  const [showAddTpl, setShowAddTpl] = useState(false);
+  const [newTplName, setNewTplName] = useState('');
+  const [newTplCategory, setNewTplCategory] = useState<InvitationCategory>('Party');
+  const [newTplSupportsPhoto, setNewTplSupportsPhoto] = useState(false);
+  const [newTplPrice, setNewTplPrice] = useState(700);
+  const [newTplTagline, setNewTplTagline] = useState('');
+  const [newTplDescription, setNewTplDescription] = useState('');
+  const [newTplVariant, setNewTplVariant] = useState('ann-blush-sonnet');
+  const [newTplAnimation, setNewTplAnimation] = useState<AnimationStyle>('royal-arch');
+  const [newTplMusic, setNewTplMusic] = useState<MusicPreset>('wedding-champagne-waltz');
+  const [newTplArtworkUrl, setNewTplArtworkUrl] = useState<string>('');
+  const [uploadingArtwork, setUploadingArtwork] = useState(false);
+
+  // Edit Existing Template Drawer/Modal
+  const [editingTpl, setEditingTpl] = useState<InvitationTemplate | null>(null);
+
+  // Settings Sync Option
+  const [syncCategoryPrices, setSyncCategoryPrices] = useState(true);
+
+  const showNotice = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3200);
+  };
+
+  const copyToClipboard = async (key: string, val: string) => {
+    await navigator.clipboard.writeText(val);
+    setCopiedId(key);
+    setTimeout(() => setCopiedId(null), 1800);
+  };
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await api.getAdminOverview(token, searchQuery, statusFilter);
+      setStats(res.stats);
+      setOrders(res.orders);
+      setTemplates(res.templates);
+      setSettings(res.settings);
+      if (selectedOrder) {
+        const refreshed = res.orders.find((o) => o.id === selectedOrder.id);
+        if (refreshed) {
+          setSelectedOrder(refreshed);
+        }
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to load dashboard.';
+      setError(msg);
+      if (msg.toLowerCase().includes('session expired')) {
+        onLogout();
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [token, searchQuery, statusFilter]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const openOrderDrawer = (order: OrderRecord) => {
+    setSelectedOrder(order);
+    setGeneratedEditUrl(null);
+    setReferenceNote('');
+    setAdminNotesDraft(order.adminNotes || '');
+    setCustomerDataDraft({ ...order.invitationData });
+    setEditingCustomerData(false);
+  };
+
+  const handlePaymentUpdate = async (paymentStatus: PaymentStatus) => {
+    if (!selectedOrder) return;
+    setBusyAction(true);
+    try {
+      const res = await api.updatePaymentStatus(token, selectedOrder.id, paymentStatus, referenceNote);
+      setSelectedOrder(res.order);
+      await loadData();
+      showNotice(`Payment marked as ${paymentStatus}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Payment update failed.');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleGenerateEditLink = async () => {
+    if (!selectedOrder) return;
+    setBusyAction(true);
+    try {
+      const res = await api.generateEditLink(token, selectedOrder.id);
+      const fullUrl = `${window.location.origin}${res.editPath}`;
+      setGeneratedEditUrl(fullUrl);
+      setSelectedOrder(res.order);
+      await loadData();
+      showNotice('Private one-time edit link generated.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not generate edit link.');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleRevokeEditLink = async () => {
+    if (!selectedOrder) return;
+    setBusyAction(true);
+    try {
+      const res = await api.revokeEditLink(token, selectedOrder.id);
+      setGeneratedEditUrl(null);
+      setSelectedOrder(res.order);
+      await loadData();
+      showNotice('Active edit link revoked.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not revoke link.');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleSaveAdminEdits = async (nextStatus?: OrderStatus) => {
+    if (!selectedOrder || !customerDataDraft) return;
+    setBusyAction(true);
+    try {
+      const res = await api.updateOrderDetails(token, selectedOrder.id, {
+        status: nextStatus,
+        adminNotes: adminNotesDraft,
+        invitationData: customerDataDraft,
+      });
+      setSelectedOrder(res.order);
+      setEditingCustomerData(false);
+      await loadData();
+      showNotice(nextStatus ? `Order updated to ${nextStatus}.` : 'Order details updated.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save order changes.');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleApproveAndActivate = async () => {
+    if (!selectedOrder) return;
+    setBusyAction(true);
+    try {
+      const res = await api.approveAndActivate(token, selectedOrder.id);
+      setSelectedOrder(res.order);
+      await loadData();
+      showNotice('Invitation approved and public link activated.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not activate invitation.');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleTogglePublic = async (active: boolean) => {
+    if (!selectedOrder) return;
+    setBusyAction(true);
+    try {
+      const res = await api.togglePublicActive(token, selectedOrder.id, active);
+      setSelectedOrder(res.order);
+      await loadData();
+      showNotice(active ? 'Public invitation reactivated.' : 'Public invitation revoked.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update public status.');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleCreateDemoOrder = async () => {
+    setBusyAction(true);
+    try {
+      const res = await api.createDemoOrder(token);
+      await loadData();
+      openOrderDrawer(res.order);
+      showNotice('Demo test order created (clearly tagged DEMO).');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create demo order.');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleCreateTemplate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusyAction(true);
+    try {
+      const baseSample = templates[0]?.sampleData || {
+        brideName: 'Zara',
+        groomName: 'Bilal',
+        celebrantName: 'Zara',
+        eventTitle: `${newTplCategory} Celebration`,
+        eventDate: 'Saturday, 28 November 2026',
+        eventTime: '7:30 PM',
+        venueName: 'Grand Courtyard Marquee',
+        venueAddress: 'Gulberg III, Lahore',
+        message: 'Join us for an unforgettable evening of joy and celebration.',
+        contactWhatsapp: '+92 300 1234567',
+      };
+      await api.createTemplate(token, {
+        name: newTplName,
+        category: newTplCategory,
+        supportsPhoto: newTplSupportsPhoto,
+        pricePkr: Number(newTplPrice),
+        tagline: newTplTagline,
+        description: newTplDescription,
+        designVariant: newTplVariant,
+        animationStyle: newTplAnimation,
+        musicPreset: newTplMusic,
+        artworkUrl: newTplArtworkUrl.trim() || null,
+        palette: {
+          bg: '#FAF7F2',
+          surface: '#FFFFFF',
+          text: '#1D2420',
+          muted: '#5B635E',
+          accent: '#0E4032',
+          border: '#DCD2BF',
+        },
+        sampleData: baseSample,
+      });
+      setShowAddTpl(false);
+      setNewTplName('');
+      setNewTplTagline('');
+      setNewTplDescription('');
+      setNewTplArtworkUrl('');
+      await loadData();
+      onTemplatesChanged();
+      showNotice('New template added to catalog.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not add template.');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleUploadTemplateArtwork = async (
+    file: File,
+    target: 'new' | 'edit',
+  ) => {
+    setUploadingArtwork(true);
+    setError('');
+    try {
+      const uploadedUrl = await api.uploadPhoto(file);
+      if (target === 'new') {
+        setNewTplArtworkUrl(uploadedUrl);
+      } else if (editingTpl) {
+        setEditingTpl({ ...editingTpl, artworkUrl: uploadedUrl });
+      }
+      showNotice('Template artwork uploaded.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to upload template artwork.');
+    } finally {
+      setUploadingArtwork(false);
+    }
+  };
+
+  const handleSaveEditedTemplate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTpl) return;
+    setBusyAction(true);
+    try {
+      await api.updateTemplate(token, editingTpl.id, {
+        name: editingTpl.name,
+        category: editingTpl.category,
+        supportsPhoto: editingTpl.supportsPhoto,
+        pricePkr: Number(editingTpl.pricePkr),
+        isActive: editingTpl.isActive,
+        tagline: editingTpl.tagline,
+        description: editingTpl.description,
+        designVariant: editingTpl.designVariant,
+        animationStyle: editingTpl.animationStyle,
+        musicPreset: editingTpl.musicPreset,
+        artworkUrl: editingTpl.artworkUrl || null,
+        sampleData: editingTpl.sampleData,
+      });
+      setEditingTpl(null);
+      await loadData();
+      onTemplatesChanged();
+      showNotice(`Saved all updates for ${editingTpl.name}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save template updates.');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleUpdateTemplateInline = async (
+    tpl: InvitationTemplate,
+    patch: Partial<{ pricePkr: number; isActive: boolean }>,
+  ) => {
+    try {
+      await api.updateTemplate(token, tpl.id, patch);
+      await loadData();
+      onTemplatesChanged();
+      showNotice(`Updated ${tpl.name}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update template.');
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!settings) return;
+    setBusyAction(true);
+    try {
+      const res = await api.saveSettings(token, settings, syncCategoryPrices);
+      setSettings(res.settings);
+      setTemplates(res.templates);
+      onSettingsChanged();
+      onTemplatesChanged();
+      showNotice('Studio settings & pricing saved.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save settings.');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const selectedTemplate = selectedOrder
+    ? templates.find((t) => t.id === selectedOrder.templateId) || templates[0]
+    : null;
+
+  const paymentInstructionsCopyText = selectedOrder && settings
+    ? `Assalam-o-Alaikum ${selectedOrder.customerName}! Thank you for your INVORA order (${selectedOrder.id}) for ${selectedOrder.templateName}.\nTotal Amount: ${formatPkr(selectedOrder.pricePkr)}\n\nPlease transfer via:\n• JazzCash: ${settings.jazzcashNumber} (${settings.jazzcashTitle})\n• Easypaisa: ${settings.easypaisaNumber} (${settings.easypaisaTitle})\n• Bank (${settings.bankName}): ${settings.bankAccountNumber} / IBAN ${settings.bankIban}\n\nAfter sending, please reply with your screenshot so we can verify and send your private Edit Link.`
+    : '';
+
+  return (
+    <div className="min-h-screen bg-[#F6F3EC] text-[#1D2420]">
+      {/* Top Admin Bar */}
+      <header className="bg-white border-b border-[#E5DCCB] px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <div className="flex items-center gap-4 min-w-0">
+          <span className="font-display text-2xl font-semibold tracking-[0.14em] text-[#0E4032]">
+            INVORA
+          </span>
+          <span className="hidden sm:inline text-xs text-[#6B736E] truncate">
+            Studio Operations Console · {adminEmail}
+          </span>
+        </div>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[#DCD2BF] rounded-lg hover:bg-[#FAF7F2] cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Refresh
+          </button>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#991B1B] border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] rounded-lg cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Sign Out
+          </button>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        {toast && (
+          <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-semibold text-[#065F46] flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{toast}</span>
+          </div>
+        )}
+
+        {error && (
+          <div className="p-3.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#991B1B] flex items-center justify-between gap-3">
+            <span>{error}</span>
+            <button type="button" onClick={() => setError('')} className="cursor-pointer">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* KPI Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {[
+            { label: 'Total Orders', val: stats.totalOrders },
+            { label: 'Pending Payments', val: stats.pendingPayments },
+            { label: 'Verified Paid', val: stats.verifiedPayments },
+            { label: 'Pending Review', val: stats.pendingReview },
+            { label: 'Approved', val: stats.approvedOrders },
+            { label: 'Active Public Links', val: stats.activeInvitations },
+          ].map((kpi) => (
+            <div
+              key={kpi.label}
+              className="bg-white rounded-xl border border-[#E5DCCB] p-4"
+            >
+              <div className="text-[11px] font-medium text-[#6B736E]">{kpi.label}</div>
+              <div className="mt-1 text-2xl font-semibold text-[#0E4032] tabular-nums">
+                {kpi.val}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5DCCB] pb-3">
+          <div className="flex items-center gap-1 p-1 bg-[#EAE3D5] rounded-lg">
+            {(
+              [
+                { id: 'orders', label: 'Orders & Review' },
+                { id: 'templates', label: 'Templates & Pricing' },
+                { id: 'settings', label: 'Settings, Pricing & Experience' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? 'bg-white text-[#0E4032] shadow-sm'
+                    : 'text-[#545D57] hover:text-[#1D2420]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {activeTab === 'orders' && (
+            <button
+              type="button"
+              onClick={handleCreateDemoOrder}
+              disabled={busyAction}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-[#B89352] text-[#7A591E] bg-[#FAF4E8] hover:bg-[#F3E9D2] rounded-lg cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Create Demo Test Order
+            </button>
+          )}
+        </div>
+
+        {/* TAB 1: ORDERS & REVIEW */}
+        {activeTab === 'orders' && (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-[#757E78] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search by Order ID, customer name, or WhatsApp..."
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-[#DCD2BF] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0E4032]/20"
+                />
+              </div>
+
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="px-3.5 py-2 text-xs font-medium bg-white border border-[#DCD2BF] rounded-lg"
+              >
+                {ORDER_STATUS_OPTIONS.map((st) => (
+                  <option key={st} value={st}>
+                    Status: {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="bg-white rounded-xl border border-[#E5DCCB] overflow-hidden">
+              {loading ? (
+                <div className="p-10 text-center text-xs text-[#6B736E]">Loading orders...</div>
+              ) : orders.length === 0 ? (
+                <div className="p-12 text-center space-y-3">
+                  <p className="font-display text-2xl font-semibold text-[#1D2420]">
+                    No Customer Orders Yet
+                  </p>
+                  <p className="text-xs text-[#5B635E] max-w-md mx-auto">
+                    Real orders submitted from the storefront appear here. To test the complete payment, one-time edit link, and activation workflow immediately, click "Create Demo Test Order" above.
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E5DCCB] bg-[#FAF7F2] text-[#5B635E]">
+                        <th className="py-3 px-4 font-semibold">Order ID</th>
+                        <th className="py-3 px-4 font-semibold">Customer</th>
+                        <th className="py-3 px-4 font-semibold">Template</th>
+                        <th className="py-3 px-4 font-semibold text-right">Amount</th>
+                        <th className="py-3 px-4 font-semibold">Payment</th>
+                        <th className="py-3 px-4 font-semibold">Workflow Status</th>
+                        <th className="py-3 px-4 font-semibold">Edit Link</th>
+                        <th className="py-3 px-4 font-semibold">Public Link</th>
+                        <th className="py-3 px-4 font-semibold text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#F0E9DC]">
+                      {orders.map((order) => (
+                        <tr
+                          key={order.id}
+                          className="hover:bg-[#FAF7F2]/80 transition-colors"
+                        >
+                          <td className="py-3 px-4 font-mono font-semibold text-[#0E4032] whitespace-nowrap">
+                            <div>{order.id}</div>
+                            {order.isDemo && (
+                              <span className="text-[10px] font-sans font-bold text-[#8E6D3B] uppercase">
+                                DEMO DATA
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-[#1D2420]">{order.customerName}</div>
+                            <div className="font-mono text-[11px] text-[#6B736E]">
+                              {order.customerWhatsapp}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="font-medium">{order.templateName || order.templateId}</div>
+                            <div className="text-[11px] text-[#6B736E]">{order.category}</div>
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums whitespace-nowrap">
+                            {formatPkr(order.pricePkr)}
+                          </td>
+                          <td className="py-3 px-4">
+                            <StatusTag label={order.paymentStatus} />
+                          </td>
+                          <td className="py-3 px-4">
+                            <StatusTag label={order.status} />
+                          </td>
+                          <td className="py-3 px-4">
+                            {order.latestEditToken ? (
+                              <StatusTag label={order.latestEditToken.status} />
+                            ) : (
+                              <span className="text-[#9CA3AF]">Not generated</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            {order.publicSlug ? (
+                              <StatusTag label={order.isPublicActive ? 'Approved' : 'Revoked'} />
+                            ) : (
+                              <span className="text-[#9CA3AF]">Not published</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <button
+                              type="button"
+                              onClick={() => openOrderDrawer(order)}
+                              className="px-3 py-1.5 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-md cursor-pointer whitespace-nowrap"
+                            >
+                              Inspect
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: TEMPLATES & PRICING */}
+        {activeTab === 'templates' && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
+                  Invitation Templates ({templates.length})
+                </h2>
+                <p className="text-xs text-[#5B635E]">
+                  Edit prices, template wording, uploaded artwork images, animation styles, music presets, or add new templates to any category.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddTpl((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#0E4032] text-white rounded-lg cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                {showAddTpl ? 'Close Form' : 'Add New Template'}
+              </button>
+            </div>
+
+            {showAddTpl && (
+              <form
+                onSubmit={handleCreateTemplate}
+                className="bg-white rounded-xl border border-[#E5DCCB] p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+              >
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Template Name *</label>
+                  <input
+                    required
+                    value={newTplName}
+                    onChange={(e) => setNewTplName(e.target.value)}
+                    placeholder="e.g. Velvet Evening Soirée"
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Category *</label>
+                  <select
+                    value={newTplCategory}
+                    onChange={(e) => setNewTplCategory(e.target.value as InvitationCategory)}
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  >
+                    {ALL_CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Price (PKR) *</label>
+                  <input
+                    type="number"
+                    required
+                    min={100}
+                    value={newTplPrice}
+                    onChange={(e) => setNewTplPrice(Number(e.target.value))}
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Layout Architecture *</label>
+                  <select
+                    value={newTplVariant}
+                    onChange={(e) => setNewTplVariant(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  >
+                    {DESIGN_VARIANT_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Opening Animation Style *</label>
+                  <select
+                    value={newTplAnimation}
+                    onChange={(e) => setNewTplAnimation(e.target.value as AnimationStyle)}
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  >
+                    {ANIMATION_STYLE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Background Music Preset *</label>
+                  <select
+                    value={newTplMusic}
+                    onChange={(e) => setNewTplMusic(e.target.value as MusicPreset)}
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  >
+                    {(Object.keys(MUSIC_PRESET_CONFIGS) as MusicPreset[]).map((presetKey) => (
+                      <option key={presetKey} value={presetKey}>
+                        {MUSIC_PRESET_CONFIGS[presetKey].label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Tagline *</label>
+                  <input
+                    required
+                    value={newTplTagline}
+                    onChange={(e) => setNewTplTagline(e.target.value)}
+                    placeholder="Short descriptive subtitle"
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Template Artwork Image (Optional)</label>
+                  <div className="flex items-center gap-2">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-[#DCD2BF] rounded-lg hover:bg-[#FAF7F2] cursor-pointer">
+                      <ImagePlus className="w-3.5 h-3.5 text-[#0E4032]" />
+                      {uploadingArtwork ? 'Uploading...' : 'Upload Image'}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        disabled={uploadingArtwork}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) void handleUploadTemplateArtwork(file, 'new');
+                        }}
+                      />
+                    </label>
+                    {newTplArtworkUrl && (
+                      <span className="text-[11px] text-[#0E4032] font-medium truncate">
+                        Image attached
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 pt-5">
+                  <input
+                    id="tpl-photo-toggle"
+                    type="checkbox"
+                    checked={newTplSupportsPhoto}
+                    onChange={(e) => setNewTplSupportsPhoto(e.target.checked)}
+                  />
+                  <label htmlFor="tpl-photo-toggle" className="text-xs font-semibold">
+                    Supports Customer Photo Upload
+                  </label>
+                </div>
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <label className="block text-xs font-semibold mb-1">Description *</label>
+                  <input
+                    required
+                    value={newTplDescription}
+                    onChange={(e) => setNewTplDescription(e.target.value)}
+                    placeholder="Full design description shown on preview page"
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+                <div className="sm:col-span-2 lg:col-span-3 flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={busyAction || uploadingArtwork}
+                    className="px-5 py-2 text-xs font-semibold bg-[#0E4032] text-white rounded-lg cursor-pointer"
+                  >
+                    Create Template
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <div className="bg-white rounded-xl border border-[#E5DCCB] overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-[#E5DCCB] bg-[#FAF7F2] text-[#5B635E]">
+                    <th className="py-3 px-4 font-semibold">Template</th>
+                    <th className="py-3 px-4 font-semibold">Category</th>
+                    <th className="py-3 px-4 font-semibold">Animation &amp; Music</th>
+                    <th className="py-3 px-4 font-semibold">Price (PKR)</th>
+                    <th className="py-3 px-4 font-semibold">Availability</th>
+                    <th className="py-3 px-4 font-semibold text-right">Customize</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F0E9DC]">
+                  {templates.map((tpl) => (
+                    <tr key={tpl.id} className="hover:bg-[#FAF7F2]/60">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-3">
+                          {tpl.artworkUrl ? (
+                            <img
+                              src={tpl.artworkUrl}
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              className="w-10 h-10 rounded-md object-cover border border-[#E5DCCB] shrink-0"
+                            />
+                          ) : (
+                            <div
+                              className="w-10 h-10 rounded-md border shrink-0 flex items-center justify-center font-display text-xs font-semibold"
+                              style={{
+                                backgroundColor: tpl.palette.bg,
+                                borderColor: tpl.palette.border,
+                                color: tpl.palette.text,
+                              }}
+                            >
+                              {tpl.name.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <div>
+                            <div className="font-semibold text-[#1D2420]">{tpl.name}</div>
+                            <div className="font-mono text-[11px] text-[#6B736E]">
+                              {tpl.id} · {tpl.supportsPhoto ? 'Photo' : 'Text Only'}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">{tpl.category}</td>
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-[#1D2420]">{tpl.animationStyle}</div>
+                        <div className="text-[11px] text-[#6B736E]">
+                          {MUSIC_PRESET_CONFIGS[tpl.musicPreset]?.label || tpl.musicPreset}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <input
+                          type="number"
+                          min={100}
+                          key={`${tpl.id}-${tpl.pricePkr}`}
+                          defaultValue={tpl.pricePkr}
+                          onBlur={(e) => {
+                            const val = Number(e.target.value);
+                            if (val >= 100 && val !== tpl.pricePkr) {
+                              void handleUpdateTemplateInline(tpl, { pricePkr: val });
+                            }
+                          }}
+                          className="w-24 px-2.5 py-1 text-xs font-mono border border-[#DCD2BF] rounded tabular-nums"
+                        />
+                      </td>
+                      <td className="py-3 px-4">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleUpdateTemplateInline(tpl, { isActive: !tpl.isActive })
+                          }
+                          className={`px-3 py-1 text-xs font-semibold rounded border cursor-pointer ${
+                            tpl.isActive
+                              ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                              : 'bg-[#F3F4F6] text-[#4B5563] border-[#D1D5DB]'
+                          }`}
+                        >
+                          {tpl.isActive ? 'Active' : 'Inactive'}
+                        </button>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setEditingTpl(JSON.parse(JSON.stringify(tpl)))}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[#DCD2BF] rounded-md hover:bg-[#FAF7F2] cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          Edit Template
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: SETTINGS & CATEGORY PRICING */}
+        {activeTab === 'settings' && settings && (
+          <form onSubmit={handleSaveSettings} className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* WhatsApp & Support */}
+              <div className="bg-white rounded-xl border border-[#E5DCCB] p-6 space-y-4">
+                <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
+                  WhatsApp &amp; Concierge Details
+                </h2>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    WhatsApp Digits (for wa.me links, e.g. 923001234567)
+                  </label>
+                  <input
+                    required
+                    value={settings.whatsappNumber}
+                    onChange={(e) =>
+                      setSettings({ ...settings, whatsappNumber: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    WhatsApp Display Number
+                  </label>
+                  <input
+                    required
+                    value={settings.whatsappDisplay}
+                    onChange={(e) =>
+                      setSettings({ ...settings, whatsappDisplay: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Support Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={settings.supportEmail}
+                    onChange={(e) =>
+                      setSettings({ ...settings, supportEmail: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+              </div>
+
+              {/* Payment Accounts */}
+              <div className="bg-white rounded-xl border border-[#E5DCCB] p-6 space-y-4">
+                <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
+                  Manual Payment Accounts (PKR)
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">JazzCash Title</label>
+                    <input
+                      required
+                      value={settings.jazzcashTitle}
+                      onChange={(e) =>
+                        setSettings({ ...settings, jazzcashTitle: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">JazzCash Number</label>
+                    <input
+                      required
+                      value={settings.jazzcashNumber}
+                      onChange={(e) =>
+                        setSettings({ ...settings, jazzcashNumber: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Easypaisa Title</label>
+                    <input
+                      required
+                      value={settings.easypaisaTitle}
+                      onChange={(e) =>
+                        setSettings({ ...settings, easypaisaTitle: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Easypaisa Number</label>
+                    <input
+                      required
+                      value={settings.easypaisaNumber}
+                      onChange={(e) =>
+                        setSettings({ ...settings, easypaisaNumber: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Bank Name</label>
+                    <input
+                      required
+                      value={settings.bankName}
+                      onChange={(e) =>
+                        setSettings({ ...settings, bankName: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Bank Account Title</label>
+                    <input
+                      required
+                      value={settings.bankAccountTitle}
+                      onChange={(e) =>
+                        setSettings({ ...settings, bankAccountTitle: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Account Number</label>
+                    <input
+                      required
+                      value={settings.bankAccountNumber}
+                      onChange={(e) =>
+                        setSettings({ ...settings, bankAccountNumber: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">IBAN</label>
+                    <input
+                      required
+                      value={settings.bankIban}
+                      onChange={(e) =>
+                        setSettings({ ...settings, bankIban: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Music & Envelope Animation Experience Settings */}
+            <div className="bg-white rounded-xl border border-[#E5DCCB] p-6 space-y-5">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#B89352]" />
+                  <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
+                    Music &amp; Envelope Animation Settings
+                  </h2>
+                </div>
+                <p className="text-xs text-[#5B635E] mt-1">
+                  Control the global luxury envelope opening animation, floating petals, and music player behavior across all public invitations.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-3">
+                  <label className="flex items-center gap-2.5 text-xs font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={settings.experience?.enablePetals ?? true}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          experience: {
+                            ...(settings.experience || {
+                              enablePetals: true,
+                              enableMusicControls: true,
+                              animationPace: 'standard',
+                              defaultMusicVolume: 0.28,
+                            }),
+                            enablePetals: e.target.checked,
+                          },
+                        })
+                      }
+                    />
+                    Enable floating flower petals &amp; golden particle effects
+                  </label>
+
+                  <label className="flex items-center gap-2.5 text-xs font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={settings.experience?.enableMusicControls ?? true}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          experience: {
+                            ...(settings.experience || {
+                              enablePetals: true,
+                              enableMusicControls: true,
+                              animationPace: 'standard',
+                              defaultMusicVolume: 0.28,
+                            }),
+                            enableMusicControls: e.target.checked,
+                          },
+                        })
+                      }
+                    />
+                    Show Play/Pause &amp; Mute background music controls to guests
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">
+                      Envelope Opening Pace
+                    </label>
+                    <select
+                      value={settings.experience?.animationPace ?? 'standard'}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          experience: {
+                            ...(settings.experience || {
+                              enablePetals: true,
+                              enableMusicControls: true,
+                              animationPace: 'standard',
+                              defaultMusicVolume: 0.28,
+                            }),
+                            animationPace: e.target.value as 'brisk' | 'standard' | 'graceful',
+                          },
+                        })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                    >
+                      <option value="brisk">Brisk (~2.6 seconds)</option>
+                      <option value="standard">Standard (~3.8 seconds)</option>
+                      <option value="graceful">Graceful (~4.7 seconds)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">
+                      Default Music Volume ({Math.round((settings.experience?.defaultMusicVolume ?? 0.28) * 100)}%)
+                    </label>
+                    <input
+                      type="range"
+                      min={5}
+                      max={100}
+                      value={Math.round((settings.experience?.defaultMusicVolume ?? 0.28) * 100)}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          experience: {
+                            ...(settings.experience || {
+                              enablePetals: true,
+                              enableMusicControls: true,
+                              animationPace: 'standard',
+                              defaultMusicVolume: 0.28,
+                            }),
+                            defaultMusicVolume: Number(e.target.value) / 100,
+                          },
+                        })
+                      }
+                      className="w-full mt-2 accent-[#0E4032]"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Category Pricing Table */}
+            <div className="bg-white rounded-xl border border-[#E5DCCB] p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
+                    Category Pricing Controls (PKR)
+                  </h2>
+                  <p className="text-xs text-[#5B635E]">
+                    Update standard and photo-enabled pricing across all categories without modifying code.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={syncCategoryPrices}
+                    onChange={(e) => setSyncCategoryPrices(e.target.checked)}
+                  />
+                  Apply prices to existing templates on save
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {ALL_CATEGORIES.map((cat) => {
+                  const cfg = settings.categoryPricing[cat] || { standard: 800, photo: 1000 };
+                  return (
+                    <div
+                      key={cat}
+                      className="p-4 rounded-xl border border-[#E5DCCB] bg-[#FAF7F2]/70 space-y-3"
+                    >
+                      <div className="font-semibold text-sm text-[#0E4032]">{cat}</div>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] text-[#5B635E] mb-1">
+                            Non-Photo (PKR)
+                          </label>
+                          <input
+                            type="number"
+                            min={100}
+                            value={cfg.standard}
+                            onChange={(e) =>
+                              setSettings({
+                                ...settings,
+                                categoryPricing: {
+                                  ...settings.categoryPricing,
+                                  [cat]: { ...cfg, standard: Number(e.target.value) },
+                                },
+                              })
+                            }
+                            className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-[#DCD2BF] rounded tabular-nums"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-[#5B635E] mb-1">
+                            With Photo (PKR)
+                          </label>
+                          <input
+                            type="number"
+                            min={100}
+                            value={cfg.photo}
+                            onChange={(e) =>
+                              setSettings({
+                                ...settings,
+                                categoryPricing: {
+                                  ...settings.categoryPricing,
+                                  [cat]: { ...cfg, photo: Number(e.target.value) },
+                                },
+                              })
+                            }
+                            className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-[#DCD2BF] rounded tabular-nums"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={busyAction}
+                  className="px-6 py-2.5 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg cursor-pointer"
+                >
+                  Save All Studio Settings
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+      </div>
+
+      {/* TEMPLATE STUDIO EDITOR MODAL */}
+      {editingTpl && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            onSubmit={handleSaveEditedTemplate}
+            className="bg-[#FAF7F2] w-full max-w-5xl h-full overflow-y-auto shadow-2xl border-l border-[#E5DCCB] p-6 sm:p-8 space-y-6"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[#E5DCCB] pb-4">
+              <div>
+                <div className="text-xs font-mono text-[#6B736E]">{editingTpl.id}</div>
+                <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#1D2420]">
+                  Edit Template: {editingTpl.name}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingTpl(null)}
+                className="p-2 rounded-lg hover:bg-[#EFE8DB] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Left Column: Metadata, Artwork, Animation & Music, Sample Content */}
+              <div className="lg:col-span-7 space-y-5">
+                <div className="bg-white rounded-xl border border-[#E5DCCB] p-5 space-y-4">
+                  <h3 className="font-display text-lg font-semibold">
+                    1. Pricing, Details &amp; Artwork
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Template Name *</label>
+                      <input
+                        required
+                        value={editingTpl.name}
+                        onChange={(e) => setEditingTpl({ ...editingTpl, name: e.target.value })}
+                        className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Category *</label>
+                      <select
+                        value={editingTpl.category}
+                        onChange={(e) =>
+                          setEditingTpl({
+                            ...editingTpl,
+                            category: e.target.value as InvitationCategory,
+                          })
+                        }
+                        className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                      >
+                        {ALL_CATEGORIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Price (PKR) *</label>
+                      <input
+                        type="number"
+                        min={100}
+                        required
+                        value={editingTpl.pricePkr}
+                        onChange={(e) =>
+                          setEditingTpl({ ...editingTpl, pricePkr: Number(e.target.value) })
+                        }
+                        className="w-full px-3 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Design Variant</label>
+                      <select
+                        value={editingTpl.designVariant}
+                        onChange={(e) =>
+                          setEditingTpl({ ...editingTpl, designVariant: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                      >
+                        {DESIGN_VARIANT_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-semibold mb-1">Tagline *</label>
+                      <input
+                        required
+                        value={editingTpl.tagline}
+                        onChange={(e) => setEditingTpl({ ...editingTpl, tagline: e.target.value })}
+                        className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-semibold mb-1">Description *</label>
+                      <textarea
+                        required
+                        rows={2}
+                        value={editingTpl.description}
+                        onChange={(e) =>
+                          setEditingTpl({ ...editingTpl, description: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                      />
+                    </div>
+                    <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editingTpl.supportsPhoto}
+                        onChange={(e) =>
+                          setEditingTpl({ ...editingTpl, supportsPhoto: e.target.checked })
+                        }
+                      />
+                      Photo-Enabled Template
+                    </label>
+                    <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editingTpl.isActive}
+                        onChange={(e) =>
+                          setEditingTpl({ ...editingTpl, isActive: e.target.checked })
+                        }
+                      />
+                      Active in Storefront
+                    </label>
+                  </div>
+
+                  {/* Artwork Uploader */}
+                  <div className="pt-3 border-t border-[#F0E9DC] space-y-2.5">
+                    <label className="block text-xs font-semibold">
+                      Template Background / Accent Image
+                    </label>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {editingTpl.artworkUrl && (
+                        <img
+                          src={editingTpl.artworkUrl}
+                          alt="Template Artwork"
+                          referrerPolicy="no-referrer"
+                          className="w-16 h-16 rounded-lg object-cover border border-[#DCD2BF]"
+                        />
+                      )}
+                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#FAF7F2] border border-[#DCD2BF] rounded-lg hover:bg-[#EFE8DB] cursor-pointer">
+                        <ImagePlus className="w-3.5 h-3.5 text-[#0E4032]" />
+                        {uploadingArtwork ? 'Uploading Image...' : 'Upload New Image'}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
+                          disabled={uploadingArtwork}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) void handleUploadTemplateArtwork(file, 'edit');
+                          }}
+                        />
+                      </label>
+                      {editingTpl.artworkUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setEditingTpl({ ...editingTpl, artworkUrl: null })}
+                          className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-[#991B1B] border border-[#FECACA] bg-[#FEF2F2] rounded-lg cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Clear Image
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Animation & Music Section */}
+                <div className="bg-white rounded-xl border border-[#E5DCCB] p-5 space-y-3.5">
+                  <div className="flex items-center gap-2">
+                    <Music className="w-4 h-4 text-[#B89352]" />
+                    <h3 className="font-display text-lg font-semibold">
+                      2. Opening Animation &amp; Background Music
+                    </h3>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Animation Style</label>
+                      <select
+                        value={editingTpl.animationStyle}
+                        onChange={(e) =>
+                          setEditingTpl({
+                            ...editingTpl,
+                            animationStyle: e.target.value as AnimationStyle,
+                          })
+                        }
+                        className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                      >
+                        {ANIMATION_STYLE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Music Track Preset</label>
+                      <select
+                        value={editingTpl.musicPreset}
+                        onChange={(e) =>
+                          setEditingTpl({
+                            ...editingTpl,
+                            musicPreset: e.target.value as MusicPreset,
+                          })
+                        }
+                        className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                      >
+                        {(Object.keys(MUSIC_PRESET_CONFIGS) as MusicPreset[]).map((key) => (
+                          <option key={key} value={key}>
+                            {MUSIC_PRESET_CONFIGS[key].label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sample Invitation Content */}
+                <div className="bg-white rounded-xl border border-[#E5DCCB] p-5 space-y-3.5">
+                  <h3 className="font-display text-lg font-semibold">
+                    3. Default Sample Invitation Wording
+                  </h3>
+                  <InvitationFormFields
+                    category={editingTpl.category}
+                    supportsPhoto={editingTpl.supportsPhoto}
+                    value={editingTpl.sampleData}
+                    onChange={(nextSample) =>
+                      setEditingTpl({ ...editingTpl, sampleData: nextSample })
+                    }
+                  />
+                </div>
+              </div>
+
+              {/* Right Column: Live Card Preview */}
+              <div className="lg:col-span-5 lg:sticky lg:top-6 space-y-4">
+                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8E6D3B]">
+                  Live Template Card Preview
+                </div>
+                <InvitationCardRenderer
+                  template={editingTpl}
+                  details={editingTpl.sampleData}
+                  compact
+                />
+                <div className="flex items-center justify-end gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingTpl(null)}
+                    className="px-4 py-2.5 text-xs font-semibold border border-[#DCD2BF] rounded-lg hover:bg-[#EFE8DB] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busyAction || uploadingArtwork}
+                    className="px-5 py-2.5 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg cursor-pointer"
+                  >
+                    {busyAction ? 'Saving...' : 'Save Template Changes'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* ORDER INSPECTOR & WORKFLOW DRAWER */}
+      {selectedOrder && (
+        <div
+          className="fixed inset-0 z-50 bg-black/45 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-[#FAF7F2] w-full max-w-4xl h-full overflow-y-auto shadow-2xl border-l border-[#E5DCCB] p-6 sm:p-8 space-y-7">
+            <div className="flex items-start justify-between gap-4 border-b border-[#E5DCCB] pb-4">
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span className="font-mono text-lg font-bold text-[#0E4032]">
+                    {selectedOrder.id}
+                  </span>
+                  <StatusTag label={selectedOrder.status} />
+                  <StatusTag label={selectedOrder.paymentStatus} />
+                  {selectedOrder.isDemo && <StatusTag label="DEMO" />}
+                </div>
+                <div className="mt-1 text-sm text-[#4D5650]">
+                  {selectedOrder.customerName} · {selectedOrder.customerWhatsapp} ·{' '}
+                  <strong>{formatPkr(selectedOrder.pricePkr)}</strong>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedOrder(null)}
+                className="p-2 rounded-lg hover:bg-[#EFE8DB] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Step 1: WhatsApp Communication Helpers */}
+            <div className="bg-white rounded-xl border border-[#E5DCCB] p-4 flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() =>
+                  void copyToClipboard('waNum', selectedOrder.customerWhatsapp)
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-[#DCD2BF] rounded-lg hover:bg-[#FAF7F2] cursor-pointer"
+              >
+                {copiedId === 'waNum' ? <Check className="w-3.5 h-3.5 text-[#0E4032]" /> : <Copy className="w-3.5 h-3.5" />}
+                Copy WhatsApp Number
+              </button>
+
+              <a
+                href={normalizeWhatsappHref(
+                  selectedOrder.customerWhatsapp,
+                  `Assalam-o-Alaikum ${selectedOrder.customerName}, regarding your INVORA order ${selectedOrder.id}.`,
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#0E4032] text-white rounded-lg hover:bg-[#145542]"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                Open WhatsApp Chat
+              </a>
+
+              <button
+                type="button"
+                onClick={() =>
+                  void copyToClipboard('payInstr', paymentInstructionsCopyText)
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-[#DCD2BF] rounded-lg hover:bg-[#FAF7F2] cursor-pointer"
+              >
+                {copiedId === 'payInstr' ? <Check className="w-3.5 h-3.5 text-[#0E4032]" /> : <Copy className="w-3.5 h-3.5" />}
+                Copy Payment Instructions
+              </button>
+            </div>
+
+            {/* Step 2: Payment Verification */}
+            <div className="bg-white rounded-xl border border-[#E5DCCB] p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-xl font-semibold">
+                  1. Manual Payment Verification ({selectedOrder.paymentMethod})
+                </h3>
+                <StatusTag label={selectedOrder.paymentStatus} />
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  type="text"
+                  value={referenceNote}
+                  onChange={(e) => setReferenceNote(e.target.value)}
+                  placeholder="Optional transaction ID / JazzCash TID note..."
+                  className="flex-1 px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                />
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={() => void handlePaymentUpdate('Paid')}
+                  className="px-4 py-2 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg cursor-pointer whitespace-nowrap"
+                >
+                  Mark as Paid
+                </button>
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={() => void handlePaymentUpdate('Rejected')}
+                  className="px-4 py-2 text-xs font-semibold border border-[#FECACA] text-[#991B1B] bg-[#FEF2F2] hover:bg-[#FEE2E2] rounded-lg cursor-pointer whitespace-nowrap"
+                >
+                  Reject Payment
+                </button>
+              </div>
+            </div>
+
+            {/* Step 3: Private One-Time Edit Link */}
+            <div className="bg-white rounded-xl border border-[#E5DCCB] p-5 space-y-3">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <h3 className="font-display text-xl font-semibold">
+                    2. Private One-Time Edit Link
+                  </h3>
+                  <p className="text-xs text-[#5B635E]">
+                    Available after payment verification. Link permanently closes as soon as customer clicks Save Changes.
+                  </p>
+                </div>
+                {selectedOrder.latestEditToken && (
+                  <StatusTag label={selectedOrder.latestEditToken.status} />
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={busyAction || selectedOrder.paymentStatus !== 'Paid'}
+                  onClick={() => void handleGenerateEditLink()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] disabled:opacity-45 rounded-lg cursor-pointer"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  {selectedOrder.latestEditToken
+                    ? 'Generate Replacement Edit Link'
+                    : 'Generate One-Time Edit Link'}
+                </button>
+
+                {selectedOrder.latestEditToken?.status === 'Active' && (
+                  <button
+                    type="button"
+                    disabled={busyAction}
+                    onClick={() => void handleRevokeEditLink()}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold border border-[#FECACA] text-[#991B1B] rounded-lg hover:bg-[#FEF2F2] cursor-pointer"
+                  >
+                    <ShieldOff className="w-3.5 h-3.5" />
+                    Revoke Unused Link
+                  </button>
+                )}
+              </div>
+
+              {generatedEditUrl && (
+                <div className="p-3.5 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] space-y-2">
+                  <div className="text-[11px] font-semibold text-[#1E40AF]">
+                    New One-Time Edit Link (copy &amp; send now — raw token is not stored):
+                  </div>
+                  <div className="font-mono text-xs break-all text-[#1D2420] bg-white p-2 rounded border border-[#DBEAFE]">
+                    {generatedEditUrl}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void copyToClipboard('editUrl', generatedEditUrl)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white border border-[#BFDBFE] rounded-md cursor-pointer"
+                    >
+                      {copiedId === 'editUrl' ? <Check className="w-3.5 h-3.5 text-[#0E4032]" /> : <Copy className="w-3.5 h-3.5" />}
+                      Copy Edit Link
+                    </button>
+                    <a
+                      href={normalizeWhatsappHref(
+                        selectedOrder.customerWhatsapp,
+                        `Assalam-o-Alaikum ${selectedOrder.customerName}! Your payment for INVORA order ${selectedOrder.id} is verified.\n\nPlease use this private ONE-TIME Edit Link to review & finalize your invitation details:\n${generatedEditUrl}\n\nNote: Once you click Save Changes, this link closes automatically for security.`,
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#1E40AF] text-white rounded-md"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      Send Edit Link on WhatsApp
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Step 4: Review Customer Details & Approve / Activate */}
+            <div className="bg-white rounded-xl border border-[#E5DCCB] p-5 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0E9DC] pb-3">
+                <h3 className="font-display text-xl font-semibold">
+                  3. Customer Invitation Review &amp; Publishing
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setEditingCustomerData((v) => !v)}
+                  className="px-3 py-1.5 text-xs font-semibold border border-[#DCD2BF] rounded-lg hover:bg-[#FAF7F2] cursor-pointer"
+                >
+                  {editingCustomerData ? 'Cancel Admin Edit' : 'Edit Details as Admin'}
+                </button>
+              </div>
+
+              {editingCustomerData && customerDataDraft ? (
+                <div className="space-y-4">
+                  <InvitationFormFields
+                    category={selectedOrder.category}
+                    supportsPhoto={Boolean(selectedOrder.supportsPhoto)}
+                    value={customerDataDraft}
+                    onChange={setCustomerDataDraft}
+                  />
+                  <button
+                    type="button"
+                    disabled={busyAction}
+                    onClick={() => void handleSaveAdminEdits()}
+                    className="px-5 py-2.5 text-xs font-semibold bg-[#0E4032] text-white rounded-lg cursor-pointer"
+                  >
+                    Save Admin Corrections
+                  </button>
+                </div>
+              ) : (
+                selectedTemplate && (
+                  <InvitationCardRenderer
+                    template={selectedTemplate}
+                    details={selectedOrder.invitationData}
+                    interactive
+                  />
+                )
+              )}
+
+              <div className="pt-3 border-t border-[#F0E9DC] space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Internal Admin Notes</label>
+                  <input
+                    type="text"
+                    value={adminNotesDraft}
+                    onChange={(e) => setAdminNotesDraft(e.target.value)}
+                    placeholder="Notes about customer requests or review status..."
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    disabled={busyAction}
+                    onClick={() => void handleApproveAndActivate()}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    Approve &amp; Activate Public Link
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={busyAction}
+                    onClick={() => void handleSaveAdminEdits('Rejected')}
+                    className="px-4 py-2.5 text-xs font-semibold border border-[#FECACA] text-[#991B1B] bg-[#FEF2F2] hover:bg-[#FEE2E2] rounded-lg cursor-pointer"
+                  >
+                    Reject (Request Changes)
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={busyAction}
+                    onClick={() => void handleSaveAdminEdits('Completed')}
+                    className="px-4 py-2.5 text-xs font-semibold border border-[#DCD2BF] rounded-lg hover:bg-[#FAF7F2] cursor-pointer"
+                  >
+                    Mark Completed
+                  </button>
+                </div>
+              </div>
+
+              {/* Public Link Panel */}
+              {selectedOrder.publicSlug && (
+                <div className="p-4 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#065F46]">
+                      Public Invitation URL ({selectedOrder.isPublicActive ? 'Active & Live' : 'Deactivated'})
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busyAction}
+                      onClick={() => void handleTogglePublic(!selectedOrder.isPublicActive)}
+                      className="px-3 py-1 text-xs font-semibold bg-white border border-[#A7F3D0] rounded-md cursor-pointer"
+                    >
+                      {selectedOrder.isPublicActive ? 'Deactivate / Revoke' : 'Reactivate Public Link'}
+                    </button>
+                  </div>
+
+                  <div className="font-mono text-xs bg-white p-2.5 rounded border border-[#A7F3D0] break-all">
+                    {`${window.location.origin}/i/${selectedOrder.publicSlug}`}
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void copyToClipboard(
+                          'pubUrl',
+                          `${window.location.origin}/i/${selectedOrder.publicSlug}`,
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white border border-[#A7F3D0] rounded-md cursor-pointer"
+                    >
+                      {copiedId === 'pubUrl' ? <Check className="w-3.5 h-3.5 text-[#0E4032]" /> : <Copy className="w-3.5 h-3.5" />}
+                      Copy Final Link
+                    </button>
+                    <a
+                      href={`/i/${selectedOrder.publicSlug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white border border-[#A7F3D0] rounded-md"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      Open Public Page
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                    <a
+                      href={normalizeWhatsappHref(
+                        selectedOrder.customerWhatsapp,
+                        `Assalam-o-Alaikum ${selectedOrder.customerName}! Your INVORA digital invitation is now approved and live.\n\nShare this link with your guests:\n${window.location.origin}/i/${selectedOrder.publicSlug}\n\nThank you for celebrating with INVORA!`,
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#0E4032] text-white rounded-md"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      Send Final Link on WhatsApp
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

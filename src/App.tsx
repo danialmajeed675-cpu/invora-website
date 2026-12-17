@@ -1,0 +1,183 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { InvitationTemplate, SiteSettings } from './types';
+import { api } from './utils/api';
+import { SiteLayout } from './components/layout/SiteLayout';
+import { HomePage } from './pages/HomePage';
+import { CatalogPage } from './pages/CatalogPage';
+import { TemplatePreviewPage } from './pages/TemplatePreviewPage';
+import { OrderPage } from './pages/OrderPage';
+import { PaymentInstructionsPage } from './pages/PaymentInstructionsPage';
+import { CustomerEditPage } from './pages/CustomerEditPage';
+import { PublicInvitationPage } from './pages/PublicInvitationPage';
+import { AdminLoginPage } from './pages/AdminLoginPage';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { ContactPage } from './pages/ContactPage';
+
+export default function App() {
+  const [path, setPath] = useState<string>(() => window.location.pathname || '/');
+  const [templates, setTemplates] = useState<InvitationTemplate[]>([]);
+  const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [loadingInitial, setLoadingInitial] = useState(true);
+
+  // Admin session stored strictly in React memory (never localStorage/sessionStorage)
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminEmail, setAdminEmail] = useState<string>('');
+
+  const navigate = useCallback((nextPath: string) => {
+    if (nextPath !== window.location.pathname) {
+      window.history.pushState({}, '', nextPath);
+    }
+    setPath(nextPath);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => setPath(window.location.pathname || '/');
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const loadTemplates = useCallback(async () => {
+    try {
+      const res = await api.getTemplates();
+      setTemplates(res.templates);
+    } catch {
+      // keep existing
+    }
+  }, []);
+
+  const loadSettings = useCallback(async () => {
+    try {
+      const s = await api.getPublicSettings();
+      setSettings(s);
+    } catch {
+      // keep existing
+    }
+  }, []);
+
+  useEffect(() => {
+    Promise.all([loadTemplates(), loadSettings()]).finally(() => {
+      setLoadingInitial(false);
+    });
+  }, [loadTemplates, loadSettings]);
+
+  // Dedicated standalone routes (no storefront header/footer)
+  if (path.startsWith('/i/')) {
+    const slug = path.slice('/i/'.length).split('/')[0];
+    return <PublicInvitationPage slug={slug} onNavigate={navigate} />;
+  }
+
+  if (path === '/admin' || path === '/admin/') {
+    if (!adminToken) {
+      return (
+        <SiteLayout currentPath="/admin/login" onNavigate={navigate} settings={settings}>
+          <AdminLoginPage
+            onLoginSuccess={(tok, email) => {
+              setAdminToken(tok);
+              setAdminEmail(email);
+              navigate('/admin');
+            }}
+            onNavigate={navigate}
+          />
+        </SiteLayout>
+      );
+    }
+    return (
+      <AdminDashboardPage
+        token={adminToken}
+        adminEmail={adminEmail}
+        onLogout={() => {
+          setAdminToken(null);
+          setAdminEmail('');
+          navigate('/admin/login');
+        }}
+        onTemplatesChanged={() => void loadTemplates()}
+        onSettingsChanged={() => void loadSettings()}
+      />
+    );
+  }
+
+  const renderPage = () => {
+    if (path === '/' || path === '') {
+      return <HomePage templates={templates} settings={settings} onNavigate={navigate} />;
+    }
+    if (path === '/invitations') {
+      return <CatalogPage templates={templates} onNavigate={navigate} />;
+    }
+    if (path === '/wedding') {
+      return <CatalogPage templates={templates} fixedCategory="Wedding" onNavigate={navigate} />;
+    }
+    if (path === '/mehndi') {
+      return <CatalogPage templates={templates} fixedCategory="Mehndi" onNavigate={navigate} />;
+    }
+    if (path === '/birthday') {
+      return <CatalogPage templates={templates} fixedCategory="Birthday" onNavigate={navigate} />;
+    }
+    if (path === '/engagement') {
+      return <CatalogPage templates={templates} fixedCategory="Engagement" onNavigate={navigate} />;
+    }
+    if (path === '/anniversary') {
+      return <CatalogPage templates={templates} fixedCategory="Anniversary" onNavigate={navigate} />;
+    }
+    if (path.startsWith('/template/')) {
+      const id = decodeURIComponent(path.slice('/template/'.length).split('?')[0].split('/')[0]);
+      const tpl = templates.find((t) => t.id === id) || null;
+      return (
+        <TemplatePreviewPage
+          template={tpl}
+          loading={loadingInitial}
+          experience={settings?.experience}
+          onNavigate={navigate}
+        />
+      );
+    }
+    if (path === '/order' || path.startsWith('/order/')) {
+      const templateId = path.startsWith('/order/')
+        ? decodeURIComponent(path.slice('/order/'.length).split('/')[0])
+        : undefined;
+      return (
+        <OrderPage
+          templates={templates}
+          initialTemplateId={templateId}
+          onNavigate={navigate}
+        />
+      );
+    }
+    if (path.startsWith('/payment/')) {
+      const orderId = decodeURIComponent(path.slice('/payment/'.length).split('/')[0]);
+      return (
+        <PaymentInstructionsPage
+          orderId={orderId}
+          settings={settings}
+          onNavigate={navigate}
+        />
+      );
+    }
+    if (path.startsWith('/edit/')) {
+      const token = decodeURIComponent(path.slice('/edit/'.length).split('/')[0]);
+      return <CustomerEditPage token={token} settings={settings} onNavigate={navigate} />;
+    }
+    if (path === '/contact') {
+      return <ContactPage settings={settings} onNavigate={navigate} />;
+    }
+    if (path === '/admin/login') {
+      return (
+        <AdminLoginPage
+          onLoginSuccess={(tok, email) => {
+            setAdminToken(tok);
+            setAdminEmail(email);
+            navigate('/admin');
+          }}
+          onNavigate={navigate}
+        />
+      );
+    }
+    return <HomePage templates={templates} settings={settings} onNavigate={navigate} />;
+  };
+
+  return (
+    <SiteLayout currentPath={path} onNavigate={navigate} settings={settings}>
+      {renderPage()}
+    </SiteLayout>
+  );
+}
