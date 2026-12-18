@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-server
+data
+S8D3M1W2
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store

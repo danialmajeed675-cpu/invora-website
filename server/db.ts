@@ -19,7 +19,9 @@ import type {
   SiteSettings,
 } from '../src/types.ts';
 
-const dataDir = path.resolve(process.env.DATA_DIR || './data');
+const dataDir = path.resolve(
+  process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || './data',
+);
 export const uploadsDir = path.join(dataDir, 'uploads');
 fs.mkdirSync(dataDir, { recursive: true });
 fs.mkdirSync(uploadsDir, { recursive: true });

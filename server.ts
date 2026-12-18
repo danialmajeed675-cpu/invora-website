@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import express from 'express';
-import { createServer as createViteServer } from 'vite';
 import { z } from 'zod';
 import {
   adminUpdateOrder,
@@ -39,7 +38,7 @@ import {
 } from './server/auth.ts';
 import type { InvitationCategory, OrderStatus, PaymentStatus } from './src/types.ts';
 
-const PORT = Number(process.env.PORT || 3000);
+const PORT = Number(process.env.PORT) || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 
 // ==========================================
@@ -765,6 +764,7 @@ async function startServer() {
   // ==========================================
 
   if (!isProduction) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
