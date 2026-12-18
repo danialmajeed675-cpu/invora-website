@@ -10,6 +10,7 @@ import { InvitationCardRenderer } from '../templates/InvitationCardRenderer';
 import { musicEngine } from '../../utils/musicEngine';
 import { isMelaVideoStyle } from '../../utils/melaArtworks';
 import { MelaVideoStage } from './MelaVideoStage';
+import { getStorybookMode, StorybookInvitationStage } from './StorybookInvitationStage';
 
 interface AnimatedEnvelopeStageProps {
   template: InvitationTemplate;
@@ -156,7 +157,22 @@ export const AnimatedEnvelopeStage: React.FC<AnimatedEnvelopeStageProps> = ({
     };
   }, []);
 
-  // All 15 Mela-style templates render the dedicated 9:16 Animated Video Cinema Stage
+  const storyMode = getStorybookMode(template);
+  if (storyMode) {
+    return (
+      <StorybookInvitationStage
+        mode={storyMode}
+        template={template}
+        details={details}
+        experience={experience}
+        showMusicControls={showMusicControls}
+        startOpened={startOpened}
+        fullPage={fullPage}
+      />
+    );
+  }
+
+  // All other Mela-style templates render the dedicated 9:16 Animated Video Cinema Stage
   if (isMelaVideoStyle(template.animationStyle)) {
     return (
       <MelaVideoStage

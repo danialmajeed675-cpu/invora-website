@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import type { InvitationDetails, InvitationTemplate, PaymentMethod } from '../types';
 import { api, formatPkr } from '../utils/api';
+import { clearCustomizeDraft, loadCustomizeDraft } from '../utils/customizeDraft';
 import { InvitationFormFields } from '../components/invitation/InvitationFormFields';
 import { InvitationCardRenderer } from '../components/templates/InvitationCardRenderer';
+import { BespokeTemplateStage, isBespokeTemplateId } from '../components/invitation/BespokeTemplateStage';
 
 interface OrderPageProps {
   templates: InvitationTemplate[];
@@ -41,6 +43,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [draftLoaded, setDraftLoaded] = useState(false);
 
   useEffect(() => {
     if (initialTemplateId && templates.some((t) => t.id === initialTemplateId)) {
@@ -49,11 +52,25 @@ export const OrderPage: React.FC<OrderPageProps> = ({
   }, [initialTemplateId, templates]);
 
   useEffect(() => {
-    if (selectedTemplate) {
+    if (!selectedTemplate) return;
+    const draft = loadCustomizeDraft(selectedTemplate.id);
+    if (draft) {
+      setDetails({
+        ...selectedTemplate.sampleData,
+        ...draft,
+        photoUrl: selectedTemplate.supportsPhoto
+          ? draft.photoUrl || selectedTemplate.sampleData.photoUrl
+          : undefined,
+      });
+      setDraftLoaded(true);
+    } else {
       setDetails((prev) => ({
         ...selectedTemplate.sampleData,
-        photoUrl: selectedTemplate.supportsPhoto ? prev.photoUrl || selectedTemplate.sampleData.photoUrl : undefined,
+        photoUrl: selectedTemplate.supportsPhoto
+          ? prev.photoUrl || selectedTemplate.sampleData.photoUrl
+          : undefined,
       }));
+      setDraftLoaded(false);
     }
   }, [selectedTemplate?.id]);
 
@@ -81,6 +98,7 @@ export const OrderPage: React.FC<OrderPageProps> = ({
         paymentMethod,
         invitationData: payload,
       });
+      clearCustomizeDraft(selectedTemplate.id);
       onNavigate(`/payment/${res.order.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to submit order.');
@@ -140,6 +158,13 @@ export const OrderPage: React.FC<OrderPageProps> = ({
               ))}
             </select>
           </div>
+
+          {draftLoaded && (
+            <div className="p-3 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-medium text-[#065F46] flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>Your saved customizations from the Customize screen are pre-filled below.</span>
+            </div>
+          )}
 
           <InvitationFormFields
             category={selectedTemplate.category}
@@ -217,11 +242,19 @@ export const OrderPage: React.FC<OrderPageProps> = ({
             </span>
             <span>Updates as you type</span>
           </div>
-          <InvitationCardRenderer
-            template={selectedTemplate}
-            details={details}
-            interactive
-          />
+          {isBespokeTemplateId(selectedTemplate.id) ? (
+            <BespokeTemplateStage
+              templateId={selectedTemplate.id}
+              details={details}
+              startOpen
+            />
+          ) : (
+            <InvitationCardRenderer
+              template={selectedTemplate}
+              details={details}
+              interactive
+            />
+          )}
         </div>
       </div>
     </div>

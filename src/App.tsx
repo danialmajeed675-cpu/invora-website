@@ -12,6 +12,9 @@ import { PublicInvitationPage } from './pages/PublicInvitationPage';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { ContactPage } from './pages/ContactPage';
+import { CreativeLabPage } from './pages/CreativeLabPage';
+import { PremiumCollectionPreviewPage } from './pages/PremiumCollectionPreviewPage';
+import { CustomizeTemplatePage } from './pages/CustomizeTemplatePage';
 
 export default function App() {
   const [path, setPath] = useState<string>(() => window.location.pathname || '/');
@@ -69,6 +72,10 @@ export default function App() {
     return <PublicInvitationPage slug={slug} onNavigate={navigate} />;
   }
 
+  if (path === '/premium-20') {
+    return <PremiumCollectionPreviewPage onNavigate={navigate} />;
+  }
+
   if (path === '/admin' || path === '/admin/') {
     if (!adminToken) {
       return (
@@ -121,6 +128,9 @@ export default function App() {
     if (path === '/anniversary') {
       return <CatalogPage templates={templates} fixedCategory="Anniversary" onNavigate={navigate} />;
     }
+    if (path === '/preview-lab') {
+      return <CreativeLabPage onNavigate={navigate} />;
+    }
     if (path.startsWith('/template/')) {
       const id = decodeURIComponent(path.slice('/template/'.length).split('?')[0].split('/')[0]);
       const tpl = templates.find((t) => t.id === id) || null;
@@ -130,6 +140,17 @@ export default function App() {
           loading={loadingInitial}
           experience={settings?.experience}
           onFullScreenChange={setIsFullScreenPreview}
+          onNavigate={navigate}
+        />
+      );
+    }
+    if (path.startsWith('/customize/')) {
+      const id = decodeURIComponent(path.slice('/customize/'.length).split('?')[0].split('/')[0]);
+      const tpl = templates.find((t) => t.id === id) || null;
+      return (
+        <CustomizeTemplatePage
+          template={tpl}
+          loading={loadingInitial}
           onNavigate={navigate}
         />
       );

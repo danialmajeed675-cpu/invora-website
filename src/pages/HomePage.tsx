@@ -31,12 +31,12 @@ const CATEGORY_COPY: Record<InvitationCategory, string> = {
 
 export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavigate }) => {
   const featured = [
-    templates.find((t) => t.id === 'wed-nikkah-arch'),
-    templates.find((t) => t.id === 'meh-genda-jhoomar'),
-    templates.find((t) => t.id === 'bday-royal-fireworks'),
-    templates.find((t) => t.id === 'eng-ring-solitaire'),
-    templates.find((t) => t.id === 'ann-emerald-heirloom'),
-    templates.find((t) => t.id === 'wed-baraat-palki'),
+    templates.find((t) => t.id === 'wed-burgundy-manor'), // #1 Envelope -> Floral Auto-Scroll
+    templates.find((t) => t.id === 'wed-sandstone-darbar'), // #2 Floral Envelope -> Multi-Event Arched Wall
+    templates.find((t) => t.id === 'eng-kamal-sarovar'), // #3 Blooming Rose -> Twirling Couple Waltz
+    templates.find((t) => t.id === 'wed-bagh-e-motia'), // #4 Emerald Envelope -> Monogram & Live Ink Writing
+    templates.find((t) => t.id === 'wed-neel-parda'), // #5 3D Royal Double Doors -> Ballroom Scroll
+    templates.find((t) => t.id === 'wed-hunza-starlight'),
   ].filter(Boolean) as InvitationTemplate[];
 
   return (
@@ -61,7 +61,7 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
                 onClick={() => onNavigate('/invitations')}
                 className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
               >
-                Explore All 30 Designs
+                Explore All {templates.length} Designs
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
@@ -76,7 +76,7 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
             <div className="mt-8 pt-6 border-t border-[#E5DCCB] flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#5B635E]">
               <span>Starting from PKR 650</span>
               <span aria-hidden="true">·</span>
-              <span>30 Studio &amp; Animated Designs</span>
+              <span>{templates.length} Studio &amp; Animated Designs</span>
               <span aria-hidden="true">·</span>
               <span>JazzCash, Easypaisa &amp; Bank Transfer</span>
             </div>
@@ -94,7 +94,7 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
               <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4 text-white">
                 <div>
                   <div className="text-[11px] uppercase tracking-[0.2em] text-[#EFE0BF]">
-                    30 Occasion-Matched Video Cards
+                    {templates.length} Occasion-Matched Video Cards
                   </div>
                   <div className="font-display text-2xl font-semibold mt-0.5">
                     Animated Video &amp; Curated Music
@@ -129,7 +129,7 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
             onClick={() => onNavigate('/invitations')}
             className="text-sm font-semibold text-[#0E4032] hover:underline inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
           >
-            View All 30 Designs
+            View All {templates.length} Designs
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
@@ -223,18 +223,25 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-[#F0E9DC] flex items-center gap-2.5">
+                <div className="mt-4 pt-3 border-t border-[#F0E9DC] grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => onNavigate(`/template/${tpl.id}`)}
-                    className="flex-1 py-2 px-3 text-xs font-semibold border border-[#D4C5AA] text-[#1D2420] hover:bg-[#FAF7F2] rounded-lg transition-colors cursor-pointer"
+                    className="py-2 px-2 text-xs font-semibold border border-[#D4C5AA] text-[#1D2420] hover:bg-[#FAF7F2] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    Live Preview
+                    Preview
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(`/customize/${tpl.id}`)}
+                    className="py-2 px-2 text-xs font-semibold border border-[#B89352] bg-[#FAF4E8] text-[#6B4F1F] hover:bg-[#F3E7CE] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    Customize
                   </button>
                   <button
                     type="button"
                     onClick={() => onNavigate(`/order/${tpl.id}`)}
-                    className="flex-1 py-2 px-3 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg transition-colors cursor-pointer"
+                    className="py-2 px-2 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
                     Order Now
                   </button>
@@ -263,7 +270,7 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
           {[
             {
               step: '01. Select & Customize',
-              body: 'Choose from 30 handcrafted & animated templates, fill in your celebration details, and preview your invitation live.',
+              body: `Choose from ${templates.length} handcrafted & animated templates, fill in your celebration details, and preview your invitation live.`,
             },
             {
               step: '02. Manual PKR Payment',

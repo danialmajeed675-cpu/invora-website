@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_SETTINGS, SEED_TEMPLATES, TEMPLATE_EXPERIENCE_MAP } from './seedData.ts';
+import { EXTRA_25_TEMPLATES } from './extraTemplates.ts';
 import type {
   AdminStats,
   AnimationStyle,
@@ -264,6 +265,86 @@ export function initDatabase() {
       }
     }
     db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('mela_video_all_30_v1', '1')").run();
+  }
+
+  // Strictly additive migration for the 10 new original INVORA Signature Collection templates.
+  // Uses INSERT OR IGNORE so NO existing template prices, edits, or admin settings are ever touched.
+  const sig10 = db
+    .prepare("SELECT value FROM settings WHERE key = 'invora_signature_10_v1'")
+    .get();
+  if (!sig10) {
+    const insertSig = db.prepare(`
+      INSERT OR IGNORE INTO templates (
+        id, name, category, supports_photo, price_pkr, is_active,
+        tagline, description, design_variant, animation_style, music_preset,
+        palette_json, artwork_url, sample_data_json, sort_order, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    for (const t of SEED_TEMPLATES) {
+      if (t.sortOrder >= 31) {
+        const exp = TEMPLATE_EXPERIENCE_MAP[t.id] || {
+          animationStyle: 'royal-arch',
+          musicPreset: 'wedding-sitar-harp',
+        };
+        insertSig.run(
+          t.id,
+          t.name,
+          t.category,
+          t.supportsPhoto ? 1 : 0,
+          t.pricePkr,
+          t.tagline,
+          t.description,
+          t.designVariant,
+          exp.animationStyle,
+          exp.musicPreset,
+          JSON.stringify(t.palette),
+          t.artworkUrl ?? null,
+          JSON.stringify(t.sampleData),
+          t.sortOrder,
+          now,
+          now,
+        );
+      }
+    }
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('invora_signature_10_v1', '1')").run();
+  }
+
+  // Strictly additive migration for the 5 Bespoke Lab + 20 Premium Collection templates (65 total).
+  // Uses INSERT OR IGNORE so NO existing template prices, edits, orders, or admin settings are ever touched.
+  const lab5Prem20 = db
+    .prepare("SELECT value FROM settings WHERE key = 'invora_lab5_prem20_v1'")
+    .get();
+  if (!lab5Prem20) {
+    const insertExtra = db.prepare(`
+      INSERT OR IGNORE INTO templates (
+        id, name, category, supports_photo, price_pkr, is_active,
+        tagline, description, design_variant, animation_style, music_preset,
+        palette_json, artwork_url, sample_data_json, sort_order, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    for (const t of EXTRA_25_TEMPLATES) {
+      insertExtra.run(
+        t.id,
+        t.name,
+        t.category,
+        t.supportsPhoto ? 1 : 0,
+        t.pricePkr,
+        t.tagline,
+        t.description,
+        t.designVariant,
+        t.animationStyle,
+        t.musicPreset,
+        JSON.stringify(t.palette),
+        t.artworkUrl ?? null,
+        JSON.stringify(t.sampleData),
+        t.sortOrder,
+        now,
+        now,
+      );
+    }
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('invora_lab5_prem20_v1', '1')").run();
   }
 }
 

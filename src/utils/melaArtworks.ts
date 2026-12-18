@@ -8,6 +8,16 @@ import valimaGardenArt from '../assets/images/valima_emerald_garden_179750775498
 import birthdayCakeArt from '../assets/images/birthday_cake_gala_1797507736197.jpg';
 import engagementRingsArt from '../assets/images/engagement_rings_jasmine_1797507754132.jpg';
 import anniversaryCandleArt from '../assets/images/anniversary_candle_roses_1797507735809.jpg';
+import angooriHaveliArt from '../assets/images/sig_angoori_haveli_1797615571604.jpg';
+import jharokhaZariArt from '../assets/images/sig_jharokha_zari_1797615572486.jpg';
+import kohsarChandniArt from '../assets/images/sig_kohsar_chandni_1797615571919.jpg';
+import gulNilofarArt from '../assets/images/sig_gul_nilofar_1797615570800.jpg';
+import firdausYasmeenArt from '../assets/images/sig_firdaus_yasmeen_1797615573668.jpg';
+import yaqootMehfilArt from '../assets/images/sig_yaqoot_mehfil_1797615597245.jpg';
+import neelamShahiArt from '../assets/images/sig_neelam_shahi_1797615597127.jpg';
+import morBaharArt from '../assets/images/sig_mor_bahar_1797615597425.jpg';
+import chinarNoorArt from '../assets/images/sig_chinar_noor_1797615597302.jpg';
+import afsanaQilaArt from '../assets/images/sig_afsana_qila_1797615598153.jpg';
 import type {
   AnimationStyle,
   InvitationCategory,
@@ -107,6 +117,18 @@ export function getTemplateArtwork(
   const { id, designVariant, category, animationStyle } = template;
   const key = designVariant || id;
 
+  // 10 Original INVORA Signature Collection Artworks
+  if (key === 'wed-burgundy-manor') return angooriHaveliArt;
+  if (key === 'wed-sandstone-darbar') return jharokhaZariArt;
+  if (key === 'wed-hunza-starlight') return kohsarChandniArt;
+  if (key === 'eng-kamal-sarovar') return gulNilofarArt;
+  if (key === 'wed-bagh-e-motia') return firdausYasmeenArt;
+  if (key === 'ann-yaqoot-shaam') return yaqootMehfilArt;
+  if (key === 'wed-neel-parda') return neelamShahiArt;
+  if (key === 'meh-taoos-rang') return morBaharArt;
+  if (key === 'ann-sabz-jungle') return chinarNoorArt;
+  if (key === 'bday-qila-jashn') return afsanaQilaArt;
+
   if (category === 'Wedding') {
     if (key === 'wed-nikkah-arch' || key === 'wed-nikkah-minimal') return shadiNikkahArt;
     if (key === 'wed-walima-portrait' || key === 'wed-barat-emerald' || key === 'wed-garden-rose') {
@@ -163,6 +185,88 @@ function pickOpeningMechanism(
 } {
   const key = template.designVariant || template.id;
   const { category, animationStyle } = template;
+
+  // Bespoke opening rituals for the 10 original INVORA Signature Collection cards
+  if (key === 'wed-burgundy-manor') {
+    return {
+      openingStyle: 'wax-seal',
+      cta: 'Break Velvet Seal',
+      ritualLabel: 'Tap the burgundy seal & ribbons to enter the courtyard',
+      gateMode: 'doors',
+    };
+  }
+  if (key === 'wed-sandstone-darbar') {
+    return {
+      openingStyle: 'iris-mandala',
+      cta: 'Open Jharokha Arch',
+      ritualLabel: 'Tap the carved sandstone crest to part the darbar walls',
+      gateMode: 'doors',
+    };
+  }
+  if (key === 'wed-hunza-starlight') {
+    return {
+      openingStyle: 'lantern-sky',
+      cta: 'Light Starlight Lanterns',
+      ritualLabel: 'Har fanoos ko tap kar ke paharon ki raat roshan karein',
+      gateMode: 'lanterns',
+    };
+  }
+  if (key === 'eng-kamal-sarovar') {
+    return {
+      openingStyle: 'rose-pluck',
+      cta: 'Unfold Lotus Petals',
+      ritualLabel: 'Ek ek kar ke pankhriyan hatayein aur dawat kholein',
+      gateMode: 'doors',
+    };
+  }
+  if (key === 'wed-bagh-e-motia') {
+    return {
+      openingStyle: 'iris-mandala',
+      cta: 'Enter Jasmine Courtyard',
+      ritualLabel: 'Tap the botanical crest to unveil the garden',
+      gateMode: 'doors',
+    };
+  }
+  if (key === 'ann-yaqoot-shaam') {
+    return {
+      openingStyle: 'wax-seal',
+      cta: 'Unseal Crimson Keepsake',
+      ritualLabel: 'Tap the rose-gold seal to reveal the evening invitation',
+      gateMode: 'doors',
+    };
+  }
+  if (key === 'wed-neel-parda') {
+    return {
+      openingStyle: 'wax-seal',
+      cta: 'Part Sapphire Curtains',
+      ritualLabel: 'Tap the midnight gold crest for the grand unveil',
+      gateMode: 'doors',
+    };
+  }
+  if (key === 'meh-taoos-rang') {
+    return {
+      openingStyle: 'diya-circle',
+      cta: 'Light All 5 Peacock Diyas',
+      ritualLabel: 'Har diye par tap kar ke Mehndi mehfil roshan karein',
+      gateMode: 'curtains',
+    };
+  }
+  if (key === 'ann-sabz-jungle') {
+    return {
+      openingStyle: 'lantern-sky',
+      cta: 'Illuminate Forest Orbs',
+      ritualLabel: 'Tap each glowing lantern to reveal the grove',
+      gateMode: 'lanterns',
+    };
+  }
+  if (key === 'bday-qila-jashn') {
+    return {
+      openingStyle: 'firework-launch',
+      cta: 'Launch Castle Fireworks',
+      ritualLabel: 'Tap each rocket to sparkle above the twilight castle',
+      gateMode: 'fireworks',
+    };
+  }
 
   if (category === 'Birthday' || category === 'Party') {
     if (key === 'bday-floating-lanterns') {

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Image as ImageIcon, MapPin, Maximize2, Music, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Image as ImageIcon, MapPin, Maximize2, Music, SlidersHorizontal, Sparkles } from 'lucide-react';
 import type { ExperienceSettings, InvitationTemplate } from '../types';
 import { formatPkr } from '../utils/api';
 import { musicEngine } from '../utils/musicEngine';
 import { AnimatedEnvelopeStage } from '../components/invitation/AnimatedEnvelopeStage';
+import { BespokeTemplateStage, isBespokeTemplateId } from '../components/invitation/BespokeTemplateStage';
 import { InvitationCardRenderer } from '../components/templates/InvitationCardRenderer';
 import { getTemplateSceneConfig, isMelaVideoStyle, type OpeningMechanism } from '../utils/melaArtworks';
 
@@ -98,29 +99,40 @@ export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
 
   if (fullPagePreview) {
     return (
-      <div className="fixed inset-0 z-50 overflow-y-auto">
+      <div className="fixed inset-0 z-[90] overflow-y-auto bg-[#090608] flex flex-col items-center justify-center p-0 sm:p-6">
         <button
           type="button"
           onClick={() => setFullPagePreview(false)}
-          className="fixed top-3.5 left-3.5 z-50 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg backdrop-blur-md border shadow-md cursor-pointer transition-transform hover:scale-105"
+          className="fixed top-3.5 left-3.5 z-[110] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-full backdrop-blur-md border shadow-lg cursor-pointer transition-transform hover:scale-105"
           style={{
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            backgroundColor: 'rgba(10, 8, 12, 0.78)',
             borderColor: `${template.palette.accent}80`,
             color: '#FFFFFF',
           }}
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Preview
+          Back
         </button>
 
-        <AnimatedEnvelopeStage
-          template={template}
-          details={template.sampleData}
-          experience={experience}
-          showMusicControls
-          startOpened={false}
-          fullPage
-        />
+        <div className="w-full h-full flex items-center justify-center">
+          {isBespokeTemplateId(template.id) ? (
+            <BespokeTemplateStage
+              templateId={template.id}
+              details={template.sampleData}
+              expanded
+              onToggleExpand={() => setFullPagePreview(false)}
+            />
+          ) : (
+            <AnimatedEnvelopeStage
+              template={template}
+              details={template.sampleData}
+              experience={experience}
+              showMusicControls
+              startOpened={false}
+              fullPage
+            />
+          )}
+        </div>
       </div>
     );
   }
@@ -140,43 +152,65 @@ export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
         {/* Left: Live Interactive Preview */}
         <div className="lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1 p-1 bg-[#EFE8DB] rounded-lg">
-              <button
-                type="button"
-                onClick={() => setViewMode('card')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                  viewMode === 'card'
-                    ? 'bg-white text-[#0E4032] shadow-sm'
-                    : 'text-[#545D57] hover:text-[#1D2420]'
-                }`}
-              >
-                Invitation Card View
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('envelope')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                  viewMode === 'envelope'
-                    ? 'bg-white text-[#0E4032] shadow-sm'
-                    : 'text-[#545D57] hover:text-[#1D2420]'
-                }`}
-              >
-                {isMelaVideoStyle(template.animationStyle)
-                  ? 'Animated Video Stage'
-                  : 'Envelope & Music Experience'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setFullPagePreview(true)}
-                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-md text-[#0E4032] hover:bg-white/70 transition-colors cursor-pointer"
-              >
-                <Maximize2 className="w-3.5 h-3.5" />
-                Full Page
-              </button>
-            </div>
+            {isBespokeTemplateId(template.id) ? (
+              <div className="flex items-center justify-between w-full gap-2 px-1">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#8E6D3B]">
+                  Interactive Bespoke Preview
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFullPagePreview(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-[#EFE8DB] text-[#0E4032] hover:bg-[#E5DCCB] transition-colors cursor-pointer"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  Full Page
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1 p-1 bg-[#EFE8DB] rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('card')}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                    viewMode === 'card'
+                      ? 'bg-white text-[#0E4032] shadow-sm'
+                      : 'text-[#545D57] hover:text-[#1D2420]'
+                  }`}
+                >
+                  Invitation Card View
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('envelope')}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                    viewMode === 'envelope'
+                      ? 'bg-white text-[#0E4032] shadow-sm'
+                      : 'text-[#545D57] hover:text-[#1D2420]'
+                  }`}
+                >
+                  {isMelaVideoStyle(template.animationStyle)
+                    ? 'Animated Video Stage'
+                    : 'Envelope & Music Experience'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFullPagePreview(true)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-md text-[#0E4032] hover:bg-white/70 transition-colors cursor-pointer"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  Full Page
+                </button>
+              </div>
+            )}
           </div>
 
-          {viewMode === 'card' ? (
+          {isBespokeTemplateId(template.id) ? (
+            <BespokeTemplateStage
+              templateId={template.id}
+              details={template.sampleData}
+              onToggleExpand={() => setFullPagePreview(true)}
+            />
+          ) : viewMode === 'card' ? (
             <InvitationCardRenderer
               template={template}
               details={template.sampleData}
@@ -244,6 +278,14 @@ export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
           </div>
 
           <div className="pt-2 space-y-2.5">
+            <button
+              type="button"
+              onClick={() => onNavigate(`/customize/${template.id}`)}
+              className="w-full py-3 px-5 text-sm font-semibold border border-[#B89352] bg-[#FAF4E8] text-[#6B4F1F] hover:bg-[#F3E7CE] rounded-lg transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              Customize This Design
+            </button>
             <button
               type="button"
               onClick={() => onNavigate(`/order/${template.id}`)}

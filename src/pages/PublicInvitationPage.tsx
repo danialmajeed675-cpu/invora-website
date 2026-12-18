@@ -3,6 +3,7 @@ import { Lock } from 'lucide-react';
 import type { PublicInvitationPayload } from '../types';
 import { api } from '../utils/api';
 import { AnimatedEnvelopeStage } from '../components/invitation/AnimatedEnvelopeStage';
+import { BespokeTemplateStage, isBespokeTemplateId } from '../components/invitation/BespokeTemplateStage';
 
 interface PublicInvitationPageProps {
   slug: string;
@@ -69,6 +70,21 @@ export const PublicInvitationPage: React.FC<PublicInvitationPageProps> = ({
             Visit INVORA Studio
           </button>
         </div>
+      </div>
+    );
+  }
+
+  if (isBespokeTemplateId(payload.template.id)) {
+    return (
+      <div
+        className="h-[100dvh] w-full flex items-center justify-center overflow-hidden p-0 sm:p-4"
+        style={{ backgroundColor: payload.template.palette.bg }}
+      >
+        <BespokeTemplateStage
+          templateId={payload.template.id}
+          details={payload.invitationData}
+          expanded
+        />
       </div>
     );
   }

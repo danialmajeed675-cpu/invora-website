@@ -71,7 +71,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const heading = fixedCategory
     ? CATEGORY_HEADINGS[fixedCategory]
     : {
-        title: 'All 30 Animated Video Invitations',
+        title: `All ${templates.length} Animated Video Invitations`,
         subtitle:
           'Every Wedding, Mehndi, Birthday, Engagement, and Anniversary card features occasion-matched animated video scenes, live particles, and curated music.',
       };
@@ -232,18 +232,25 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-[#F0E9DC] flex items-center gap-2.5">
+              <div className="mt-4 pt-3 border-t border-[#F0E9DC] grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => onNavigate(`/template/${tpl.id}`)}
-                  className="flex-1 py-2 px-3 text-xs font-semibold border border-[#D4C5AA] text-[#1D2420] hover:bg-[#FAF7F2] rounded-lg transition-colors cursor-pointer"
+                  className="py-2 px-2 text-xs font-semibold border border-[#D4C5AA] text-[#1D2420] hover:bg-[#FAF7F2] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Preview
                 </button>
                 <button
                   type="button"
+                  onClick={() => onNavigate(`/customize/${tpl.id}`)}
+                  className="py-2 px-2 text-xs font-semibold border border-[#B89352] bg-[#FAF4E8] text-[#6B4F1F] hover:bg-[#F3E7CE] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Customize
+                </button>
+                <button
+                  type="button"
                   onClick={() => onNavigate(`/order/${tpl.id}`)}
-                  className="flex-1 py-2 px-3 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg transition-colors cursor-pointer"
+                  className="py-2 px-2 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Order Now
                 </button>
