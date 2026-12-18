@@ -5,6 +5,8 @@ import { formatPkr } from '../utils/api';
 import { musicEngine } from '../utils/musicEngine';
 import { AnimatedEnvelopeStage } from '../components/invitation/AnimatedEnvelopeStage';
 import { BespokeTemplateStage, isBespokeTemplateId } from '../components/invitation/BespokeTemplateStage';
+import { PREMIUM_20_TEMPLATES } from '../components/premium20/premium20Data';
+import { getInnerModeMeta } from '../components/premium20/innerModeConfig';
 import { InvitationCardRenderer } from '../components/templates/InvitationCardRenderer';
 import { getTemplateSceneConfig, isMelaVideoStyle, type OpeningMechanism } from '../utils/melaArtworks';
 
@@ -257,8 +259,22 @@ export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
             <div className="flex items-center gap-2.5">
               <Sparkles className="w-4 h-4 text-[#B89352] shrink-0" />
               <span>
-                Opening Style: {OPENING_STYLE_LABELS[getTemplateSceneConfig(template).openingStyle]} ·{' '}
-                {ANIMATION_LABELS[template.animationStyle] || 'Signature Reveal'}
+                {(() => {
+                  const prem = PREMIUM_20_TEMPLATES.find((p) => p.id === template.id);
+                  if (prem) {
+                    const inner = getInnerModeMeta(prem.id, prem.artwork);
+                    return `Opening: ${prem.openingLabel} · Inner View: ${inner.label}`;
+                  }
+                  const labLabels: Record<string, string> = {
+                    'lab-chand-taron': 'Opening: Sky Lantern Release & Fireworks · Inner View: 4-Scene Cinema Reel',
+                    'lab-rang-mehndi': 'Opening: Interactive Brass Dhol Beat · Inner View: Saffron Haveli Scrapbook',
+                    'lab-jashn-shama': 'Opening: Wax Seal Envelope · Inner View: Ballroom Keyhole Reveal',
+                    'lab-sheesh-mahal': 'Opening: Sheesh Mahal Mirror Arch · Inner View: Royal Baraat Showcase',
+                    'lab-gulzar-nikkah': 'Opening: Emerald Silk Scroll · Inner View: Live Calligraphy Ink',
+                  };
+                  if (labLabels[template.id]) return labLabels[template.id];
+                  return `Opening Style: ${OPENING_STYLE_LABELS[getTemplateSceneConfig(template).openingStyle]} · ${ANIMATION_LABELS[template.animationStyle] || 'Signature Reveal'}`;
+                })()}
               </span>
             </div>
             <div className="flex items-center gap-2.5">

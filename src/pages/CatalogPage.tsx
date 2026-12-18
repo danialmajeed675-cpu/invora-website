@@ -4,6 +4,7 @@ import type { InvitationCategory, InvitationTemplate } from '../types';
 import { ALL_CATEGORIES } from '../types';
 import { formatPkr } from '../utils/api';
 import { InvitationCardRenderer } from '../components/templates/InvitationCardRenderer';
+import { isBespokeTemplateId } from '../components/invitation/BespokeTemplateStage';
 
 interface CatalogPageProps {
   templates: InvitationTemplate[];
@@ -46,13 +47,24 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<InvitationCategory | 'All'>(
     fixedCategory || 'All',
   );
+  const [collectionFilter, setCollectionFilter] = useState<'all' | 'new' | 'lab' | 'premium' | 'classic'>(() => {
+    if (typeof window !== 'undefined') {
+      const p = new URLSearchParams(window.location.search).get('collection');
+      if (p === 'new' || p === 'lab' || p === 'premium' || p === 'classic') return p;
+    }
+    return 'all';
+  });
   const [photoFilter, setPhotoFilter] = useState<'all' | 'photo' | 'non-photo'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const activeCategory = fixedCategory || selectedCategory;
 
   const filtered = useMemo(() => {
-    return templates.filter((t) => {
+    const matches = templates.filter((t) => {
+      if (collectionFilter === 'new' && !isBespokeTemplateId(t.id)) return false;
+      if (collectionFilter === 'lab' && !t.id.startsWith('lab-')) return false;
+      if (collectionFilter === 'premium' && !t.id.startsWith('prem-')) return false;
+      if (collectionFilter === 'classic' && isBespokeTemplateId(t.id)) return false;
       if (activeCategory !== 'All' && t.category !== activeCategory) return false;
       if (photoFilter === 'photo' && !t.supportsPhoto) return false;
       if (photoFilter === 'non-photo' && t.supportsPhoto) return false;
@@ -66,7 +78,20 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       }
       return true;
     });
-  }, [templates, activeCategory, photoFilter, searchQuery]);
+
+    // Always place the brand-new 25 Bespoke templates FIRST (5 Lab -> 20 Premium -> Classic Studio)
+    return [...matches].sort((a, b) => {
+      const rank = (id: string) => (id.startsWith('lab-') ? 0 : id.startsWith('prem-') ? 1 : 2);
+      const rDiff = rank(a.id) - rank(b.id);
+      if (rDiff !== 0) return rDiff;
+      return (a.sortOrder ?? 999) - (b.sortOrder ?? 999);
+    });
+  }, [templates, collectionFilter, activeCategory, photoFilter, searchQuery]);
+
+  const newCount = templates.filter((t) => isBespokeTemplateId(t.id)).length;
+  const labCount = templates.filter((t) => t.id.startsWith('lab-')).length;
+  const premCount = templates.filter((t) => t.id.startsWith('prem-')).length;
+  const classicCount = templates.length - newCount;
 
   const heading = fixedCategory
     ? CATEGORY_HEADINGS[fixedCategory]
@@ -94,8 +119,36 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         </p>
       </div>
 
+      {/* Collection Strip: Highlight the brand-new 25 Bespoke Templates */}
+      <div className="mt-7 flex flex-wrap items-center gap-2">
+        {(
+          [
+            { id: 'all', label: `All Designs (${templates.length})` },
+            { id: 'new', label: `New 25 Collection (${newCount})` },
+            { id: 'lab', label: `5 Bespoke Lab (${labCount})` },
+            { id: 'premium', label: `20 Premium (${premCount})` },
+            { id: 'classic', label: `Original 30 (${classicCount})` },
+          ] as const
+        ).map((col) => (
+          <button
+            key={col.id}
+            type="button"
+            onClick={() => setCollectionFilter(col.id)}
+            className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
+              collectionFilter === col.id
+                ? 'bg-[#0E4032] text-white border-[#0E4032] shadow-sm'
+                : col.id === 'new'
+                  ? 'bg-[#FAF4E8] text-[#6B4F1F] border-[#B89352] hover:bg-[#F3E7CE]'
+                  : 'bg-white text-[#4A534E] border-[#DCD2BF] hover:bg-[#FAF7F2]'
+            }`}
+          >
+            {col.label}
+          </button>
+        ))}
+      </div>
+
       {/* Filters Toolbar */}
-      <div className="mt-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-[#E5DCCB]">
+      <div className="mt-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-[#E5DCCB]">
         {!fixedCategory ? (
           <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#EFE8DB] rounded-lg">
             <button
@@ -190,6 +243,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           <button
             type="button"
             onClick={() => {
+              setCollectionFilter('all');
               setPhotoFilter('all');
               setSearchQuery('');
               if (!fixedCategory) setSelectedCategory('All');

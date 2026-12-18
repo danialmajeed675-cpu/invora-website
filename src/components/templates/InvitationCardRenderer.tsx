@@ -13,6 +13,8 @@ import { isSafeExternalUrl, normalizeWhatsappHref } from '../../utils/api';
 import { getTemplateSceneConfig } from '../../utils/melaArtworks';
 import { MelaParticleCanvas } from '../invitation/MelaParticleCanvas';
 import { LiveScrollVideoPreview } from './LiveScrollVideoPreview';
+import { BespokeCardThumbnail } from './BespokeCardThumbnail';
+import { isBespokeTemplateId } from '../invitation/BespokeTemplateStage';
 
 interface RendererProps {
   template: InvitationTemplate;
@@ -948,6 +950,10 @@ export const InvitationCardRenderer: React.FC<RendererProps> = ({
         fullPage={fullPage}
       />
     );
+  }
+
+  if (isBespokeTemplateId(template.id)) {
+    return <BespokeCardThumbnail template={template} />;
   }
 
   const { palette, category } = template;

@@ -151,6 +151,7 @@ export function initDatabase() {
     `);
 
     for (const t of SEED_TEMPLATES) {
+      if (t.sortOrder > 30) continue;
       const exp = TEMPLATE_EXPERIENCE_MAP[t.id] || {
         animationStyle: 'royal-arch',
         musicPreset: 'wedding-sitar-harp',
@@ -213,6 +214,7 @@ export function initDatabase() {
     `);
 
     for (const t of SEED_TEMPLATES) {
+      if (t.sortOrder > 30) continue;
       const exp = TEMPLATE_EXPERIENCE_MAP[t.id] || {
         animationStyle: 'royal-arch',
         musicPreset: 'wedding-sitar-harp',
@@ -267,50 +269,40 @@ export function initDatabase() {
     db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('mela_video_all_30_v1', '1')").run();
   }
 
-  // Strictly additive migration for the 10 new original INVORA Signature Collection templates.
-  // Uses INSERT OR IGNORE so NO existing template prices, edits, or admin settings are ever touched.
-  const sig10 = db
-    .prepare("SELECT value FROM settings WHERE key = 'invora_signature_10_v1'")
+  // Remove the 10 extra Signature Collection templates (sortOrder 31..40) that were added
+  // beyond the user's original 30 templates so the live catalog contains strictly:
+  // 30 Original + 5 Bespoke Lab + 20 Premium Collection = 55 total templates.
+  const removeSig10 = db
+    .prepare("SELECT value FROM settings WHERE key = 'remove_signature_10_v1'")
     .get();
-  if (!sig10) {
-    const insertSig = db.prepare(`
-      INSERT OR IGNORE INTO templates (
-        id, name, category, supports_photo, price_pkr, is_active,
-        tagline, description, design_variant, animation_style, music_preset,
-        palette_json, artwork_url, sample_data_json, sort_order, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-
-    for (const t of SEED_TEMPLATES) {
-      if (t.sortOrder >= 31) {
-        const exp = TEMPLATE_EXPERIENCE_MAP[t.id] || {
-          animationStyle: 'royal-arch',
-          musicPreset: 'wedding-sitar-harp',
-        };
-        insertSig.run(
-          t.id,
-          t.name,
-          t.category,
-          t.supportsPhoto ? 1 : 0,
-          t.pricePkr,
-          t.tagline,
-          t.description,
-          t.designVariant,
-          exp.animationStyle,
-          exp.musicPreset,
-          JSON.stringify(t.palette),
-          t.artworkUrl ?? null,
-          JSON.stringify(t.sampleData),
-          t.sortOrder,
-          now,
-          now,
-        );
+  if (!removeSig10) {
+    const extraSigIds = [
+      'wed-burgundy-manor',
+      'wed-sandstone-darbar',
+      'wed-hunza-starlight',
+      'eng-kamal-sarovar',
+      'wed-bagh-e-motia',
+      'ann-yaqoot-shaam',
+      'wed-neel-parda',
+      'meh-taoos-rang',
+      'ann-sabz-jungle',
+      'bday-qila-jashn',
+    ];
+    const countOrdersStmt = db.prepare('SELECT COUNT(*) as c FROM orders WHERE template_id = ?');
+    const deleteTplStmt = db.prepare('DELETE FROM templates WHERE id = ?');
+    const deactivateTplStmt = db.prepare('UPDATE templates SET is_active = 0 WHERE id = ?');
+    for (const id of extraSigIds) {
+      const { c } = countOrdersStmt.get(id) as { c: number };
+      if (c === 0) {
+        deleteTplStmt.run(id);
+      } else {
+        deactivateTplStmt.run(id);
       }
     }
-    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('invora_signature_10_v1', '1')").run();
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('remove_signature_10_v1', '1')").run();
   }
 
-  // Strictly additive migration for the 5 Bespoke Lab + 20 Premium Collection templates (65 total).
+  // Strictly additive migration for the 5 Bespoke Lab + 20 Premium Collection templates (55 total).
   // Uses INSERT OR IGNORE so NO existing template prices, edits, orders, or admin settings are ever touched.
   const lab5Prem20 = db
     .prepare("SELECT value FROM settings WHERE key = 'invora_lab5_prem20_v1'")

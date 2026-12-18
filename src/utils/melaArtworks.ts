@@ -112,10 +112,15 @@ export function isOriginalMelaStyle(style: AnimationStyle): style is MelaVideoSt
  * Birthday, Engagement, and Anniversary card genuinely reflects its event.
  */
 export function getTemplateArtwork(
-  template: Pick<InvitationTemplate, 'id' | 'category' | 'designVariant' | 'animationStyle'>,
+  template: Pick<InvitationTemplate, 'id' | 'category' | 'designVariant' | 'animationStyle' | 'artworkUrl'>,
 ): string {
-  const { id, designVariant, category, animationStyle } = template;
+  const { id, designVariant, category, animationStyle, artworkUrl } = template;
   const key = designVariant || id;
+
+  // Always honor real custom wallpapers for the 5 Lab & 20 Premium templates
+  if ((id.startsWith('lab-') || id.startsWith('prem-')) && artworkUrl) {
+    return artworkUrl;
+  }
 
   // 10 Original INVORA Signature Collection Artworks
   if (key === 'wed-burgundy-manor') return angooriHaveliArt;
@@ -418,7 +423,7 @@ function pickOpeningMechanism(
 }
 
 export function getTemplateSceneConfig(
-  template: Pick<InvitationTemplate, 'id' | 'category' | 'designVariant' | 'animationStyle'>,
+  template: Pick<InvitationTemplate, 'id' | 'category' | 'designVariant' | 'animationStyle' | 'artworkUrl'>,
   details?: Partial<InvitationDetails>,
 ): MelaSceneConfig {
   const { category, animationStyle, designVariant, id } = template;

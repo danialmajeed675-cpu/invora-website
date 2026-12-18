@@ -28,7 +28,7 @@ export default function App() {
   const [isFullScreenPreview, setIsFullScreenPreview] = useState<boolean>(false);
 
   const navigate = useCallback((nextPath: string) => {
-    if (nextPath !== window.location.pathname) {
+    if (nextPath !== `${window.location.pathname}${window.location.search}`) {
       window.history.pushState({}, '', nextPath);
     }
     setIsFullScreenPreview(false);
@@ -107,32 +107,33 @@ export default function App() {
   }
 
   const renderPage = () => {
-    if (path === '/' || path === '') {
+    const pathname = path.split('?')[0] || '/';
+    if (pathname === '/' || pathname === '') {
       return <HomePage templates={templates} settings={settings} onNavigate={navigate} />;
     }
-    if (path === '/invitations') {
+    if (pathname === '/invitations') {
       return <CatalogPage templates={templates} onNavigate={navigate} />;
     }
-    if (path === '/wedding') {
+    if (pathname === '/wedding') {
       return <CatalogPage templates={templates} fixedCategory="Wedding" onNavigate={navigate} />;
     }
-    if (path === '/mehndi') {
+    if (pathname === '/mehndi') {
       return <CatalogPage templates={templates} fixedCategory="Mehndi" onNavigate={navigate} />;
     }
-    if (path === '/birthday') {
+    if (pathname === '/birthday') {
       return <CatalogPage templates={templates} fixedCategory="Birthday" onNavigate={navigate} />;
     }
-    if (path === '/engagement') {
+    if (pathname === '/engagement') {
       return <CatalogPage templates={templates} fixedCategory="Engagement" onNavigate={navigate} />;
     }
-    if (path === '/anniversary') {
+    if (pathname === '/anniversary') {
       return <CatalogPage templates={templates} fixedCategory="Anniversary" onNavigate={navigate} />;
     }
-    if (path === '/preview-lab') {
+    if (pathname === '/preview-lab') {
       return <CreativeLabPage onNavigate={navigate} />;
     }
-    if (path.startsWith('/template/')) {
-      const id = decodeURIComponent(path.slice('/template/'.length).split('?')[0].split('/')[0]);
+    if (pathname.startsWith('/template/')) {
+      const id = decodeURIComponent(pathname.slice('/template/'.length).split('/')[0]);
       const tpl = templates.find((t) => t.id === id) || null;
       return (
         <TemplatePreviewPage

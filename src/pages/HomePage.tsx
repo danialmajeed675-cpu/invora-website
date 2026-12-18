@@ -31,12 +31,12 @@ const CATEGORY_COPY: Record<InvitationCategory, string> = {
 
 export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavigate }) => {
   const featured = [
-    templates.find((t) => t.id === 'wed-burgundy-manor'), // #1 Envelope -> Floral Auto-Scroll
-    templates.find((t) => t.id === 'wed-sandstone-darbar'), // #2 Floral Envelope -> Multi-Event Arched Wall
-    templates.find((t) => t.id === 'eng-kamal-sarovar'), // #3 Blooming Rose -> Twirling Couple Waltz
-    templates.find((t) => t.id === 'wed-bagh-e-motia'), // #4 Emerald Envelope -> Monogram & Live Ink Writing
-    templates.find((t) => t.id === 'wed-neel-parda'), // #5 3D Royal Double Doors -> Ballroom Scroll
-    templates.find((t) => t.id === 'wed-hunza-starlight'),
+    templates.find((t) => t.id === 'lab-chand-taron'), // Sky Lanterns & Fireworks 4-Scene Cinema
+    templates.find((t) => t.id === 'lab-rang-mehndi'), // Interactive Dhol Beat & Saffron Scrapbook
+    templates.find((t) => t.id === 'prem-christmas-book'), // 3D Hardcover Auto-Flipping Storybook
+    templates.find((t) => t.id === 'prem-emerald-mosaic'), // Emerald Mosaic Doors & Slide Deck
+    templates.find((t) => t.id === 'prem-velvet-heart'), // Velvet Heart Split & Cinema Reel
+    templates.find((t) => t.id === 'lab-gulzar-nikkah'), // Emerald Silk Scroll & Live Calligraphy
   ].filter(Boolean) as InvitationTemplate[];
 
   return (
@@ -66,7 +66,7 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate('/template/wed-shahi-jharokha?mode=envelope')}
+                onClick={() => onNavigate('/template/lab-chand-taron')}
                 className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold border border-[#CFC1A7] text-[#1D2420] hover:bg-[#F3EDE2] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
               >
                 Watch Animated Video Demo
@@ -102,7 +102,7 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
                 </div>
                 <button
                   type="button"
-                  onClick={() => onNavigate('/template/wed-nikkah-arch?mode=envelope')}
+                  onClick={() => onNavigate('/template/prem-christmas-book')}
                   className="px-3.5 py-2 text-xs font-semibold bg-white text-[#1D2420] rounded-lg hover:bg-[#FAF7F2] transition-colors shrink-0 cursor-pointer"
                 >
                   Tap to Preview
@@ -175,19 +175,28 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6">
             <div>
               <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8E6D3B]">
-                Signature Collection
+                New 25 Bespoke Collection
               </div>
               <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#1D2420] mt-1">
-                Featured Invitation Designs
+                Featured Animated Designs
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('/invitations')}
-              className="px-4 py-2 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
-            >
-              Browse Full Catalog
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => onNavigate('/invitations?collection=new')}
+                className="px-4 py-2 text-xs font-semibold border border-[#B89352] bg-[#FAF4E8] text-[#6B4F1F] hover:bg-[#F3E7CE] rounded-lg transition-colors cursor-pointer"
+              >
+                View All 25 New Designs
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/invitations')}
+                className="px-4 py-2 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg transition-colors cursor-pointer"
+              >
+                Browse All {templates.length}
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
