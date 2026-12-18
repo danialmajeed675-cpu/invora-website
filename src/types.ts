@@ -126,8 +126,12 @@ export interface CategoryPricingConfig {
 }
 
 export interface SiteSettings {
+  whatsappEnabled: boolean;
   whatsappNumber: string;
+  whatsappMessage: string;
   whatsappDisplay: string;
+  telegramEnabled: boolean;
+  telegramUsername: string;
   supportEmail: string;
   jazzcashTitle: string;
   jazzcashNumber: string;

@@ -150,8 +150,20 @@ const musicPresetSchema = z.enum([
 ]);
 
 const settingsSchema = z.object({
-  whatsappNumber: z.string().trim().min(7).max(25),
-  whatsappDisplay: z.string().trim().min(7).max(35),
+  whatsappEnabled: z.boolean().default(true),
+  whatsappNumber: z.string().trim().max(25).transform((v) => v.replace(/[^0-9]/g, '')),
+  whatsappMessage: z
+    .string()
+    .trim()
+    .max(500)
+    .default('Assalam-o-Alaikum Invora! I have a question about an invitation card.'),
+  whatsappDisplay: z.string().trim().min(3).max(35),
+  telegramEnabled: z.boolean().default(true),
+  telegramUsername: z
+    .string()
+    .trim()
+    .max(64)
+    .transform((v) => v.replace(/^@+/, '').replace(/\s+/g, '')),
   supportEmail: z.string().trim().email().max(120),
   jazzcashTitle: z.string().trim().min(2).max(100),
   jazzcashNumber: z.string().trim().min(5).max(40),
@@ -199,8 +211,12 @@ async function startServer() {
   app.get('/api/settings/public', (_req, res) => {
     const s = getSettings();
     res.json({
+      whatsappEnabled: s.whatsappEnabled,
       whatsappNumber: s.whatsappNumber,
+      whatsappMessage: s.whatsappMessage,
       whatsappDisplay: s.whatsappDisplay,
+      telegramEnabled: s.telegramEnabled,
+      telegramUsername: s.telegramUsername,
       supportEmail: s.supportEmail,
       jazzcashTitle: s.jazzcashTitle,
       jazzcashNumber: s.jazzcashNumber,

@@ -1,7 +1,7 @@
 import React from 'react';
-import { Mail, MessageCircle, ShieldCheck } from 'lucide-react';
+import { Mail, MessageCircle, Send, ShieldCheck } from 'lucide-react';
 import type { SiteSettings } from '../types';
-import { normalizeWhatsappHref } from '../utils/api';
+import { normalizeTelegramHref, normalizeWhatsappHref } from '../utils/api';
 
 interface ContactPageProps {
   settings: SiteSettings | null;
@@ -9,6 +9,13 @@ interface ContactPageProps {
 }
 
 export const ContactPage: React.FC<ContactPageProps> = ({ settings, onNavigate }) => {
+  const showWhatsapp = Boolean(
+    settings && settings.whatsappEnabled !== false && settings.whatsappNumber.trim(),
+  );
+  const showTelegram = Boolean(
+    settings && settings.telegramEnabled !== false && settings.telegramUsername.trim(),
+  );
+
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
       <div className="max-w-2xl">
@@ -19,7 +26,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ settings, onNavigate }
           Contact Us
         </h1>
         <p className="mt-3 text-sm sm:text-base text-[#5B635E] leading-relaxed">
-          Need help selecting a design, verifying your JazzCash/Easypaisa/Bank transfer, or requesting a replacement edit link? Reach our studio directly on WhatsApp.
+          Need help selecting a design, verifying your JazzCash/Easypaisa/Bank transfer, or requesting a replacement edit link? Reach our studio directly via WhatsApp or Telegram.
         </p>
       </div>
 
@@ -29,28 +36,46 @@ export const ContactPage: React.FC<ContactPageProps> = ({ settings, onNavigate }
             <MessageCircle className="w-5 h-5" />
           </div>
           <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
-            WhatsApp Support &amp; Payment Verification
+            Instant Support &amp; Payment Verification
           </h2>
           <p className="text-sm text-[#5B635E] leading-relaxed">
-            Share your Order ID and payment screenshot on WhatsApp to receive your private one-time Edit Link.
+            Share your Order ID and payment screenshot to receive your private one-time Edit Link.
           </p>
           {settings && (
             <div className="pt-2 space-y-3">
-              <div className="font-mono text-sm font-semibold text-[#0E4032]">
-                {settings.whatsappDisplay}
-              </div>
-              <a
-                href={normalizeWhatsappHref(
-                  settings.whatsappNumber,
-                  'Assalam-o-Alaikum INVORA, I would like assistance with my digital invitation order.',
+              {showWhatsapp && (
+                <div className="font-mono text-sm font-semibold text-[#0E4032]">
+                  {settings.whatsappDisplay || settings.whatsappNumber}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-2.5">
+                {showWhatsapp && (
+                  <a
+                    href={normalizeWhatsappHref(
+                      settings.whatsappNumber,
+                      settings.whatsappMessage ||
+                        'Assalam-o-Alaikum Invora! I have a question about an invitation card.',
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg transition-colors"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    Open WhatsApp Chat
+                  </a>
                 )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg transition-colors"
-              >
-                <MessageCircle className="w-4 h-4" />
-                Open WhatsApp Chat
-              </a>
+                {showTelegram && (
+                  <a
+                    href={normalizeTelegramHref(settings.telegramUsername)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[#229ED9] text-white hover:bg-[#1A8BC2] rounded-lg transition-colors"
+                  >
+                    <Send className="w-4 h-4" />
+                    Telegram Support
+                  </a>
+                )}
+              </div>
             </div>
           )}
         </div>

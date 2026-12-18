@@ -22,6 +22,11 @@ export function normalizeWhatsappHref(phone: string, text?: string): string {
   return `https://wa.me/${formatted}${query}`;
 }
 
+export function normalizeTelegramHref(username: string): string {
+  const clean = username.trim().replace(/^@+/, '').replace(/\s+/g, '');
+  return `https://t.me/${encodeURIComponent(clean)}`;
+}
+
 export function isSafeExternalUrl(url?: string): boolean {
   if (!url) return false;
   try {

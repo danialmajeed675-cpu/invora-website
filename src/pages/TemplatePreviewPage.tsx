@@ -22,6 +22,7 @@ interface TemplatePreviewPageProps {
   template: InvitationTemplate | null;
   loading: boolean;
   experience?: ExperienceSettings;
+  onFullScreenChange?: (fullScreen: boolean) => void;
   onNavigate: (path: string) => void;
 }
 
@@ -44,10 +45,18 @@ export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
   template,
   loading,
   experience,
+  onFullScreenChange,
   onNavigate,
 }) => {
   const [viewMode, setViewMode] = useState<'card' | 'envelope'>('envelope');
   const [fullPagePreview, setFullPagePreview] = useState(false);
+
+  useEffect(() => {
+    onFullScreenChange?.(fullPagePreview);
+    return () => {
+      onFullScreenChange?.(false);
+    };
+  }, [fullPagePreview, onFullScreenChange]);
 
   useEffect(() => {
     if (!template) return;

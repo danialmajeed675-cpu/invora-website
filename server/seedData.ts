@@ -38,8 +38,12 @@ export const TEMPLATE_EXPERIENCE_MAP: Record<
 };
 
 export const DEFAULT_SETTINGS: SiteSettings = {
+  whatsappEnabled: true,
   whatsappNumber: '923001234567',
+  whatsappMessage: 'Assalam-o-Alaikum Invora! I have a question about an invitation card.',
   whatsappDisplay: '+92 300 123 4567',
+  telegramEnabled: true,
+  telegramUsername: 'invora_support',
   supportEmail: 'concierge@invora.pk',
   jazzcashTitle: 'INVORA Studio Pakistan',
   jazzcashNumber: '0300-1234567',

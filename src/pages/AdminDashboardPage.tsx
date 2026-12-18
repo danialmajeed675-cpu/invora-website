@@ -14,6 +14,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Send,
   ShieldOff,
   Sparkles,
   Trash2,
@@ -462,12 +463,40 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     }
   };
 
+  const sanitizeSettingsBeforeSave = (raw: SiteSettings): SiteSettings => ({
+    ...raw,
+    whatsappNumber: raw.whatsappNumber.replace(/[^0-9]/g, ''),
+    whatsappMessage:
+      raw.whatsappMessage.trim() ||
+      'Assalam-o-Alaikum Invora! I have a question about an invitation card.',
+    telegramUsername: raw.telegramUsername.trim().replace(/^@+/, '').replace(/\s+/g, ''),
+  });
+
+  const handleSaveSupportSettings = async () => {
+    if (!settings) return;
+    setBusyAction(true);
+    setError('');
+    try {
+      const sanitized = sanitizeSettingsBeforeSave(settings);
+      const res = await api.saveSettings(token, sanitized, false);
+      setSettings(res.settings);
+      onSettingsChanged();
+      showNotice('Support & Contact settings saved.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save support settings.');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!settings) return;
     setBusyAction(true);
+    setError('');
     try {
-      const res = await api.saveSettings(token, settings, syncCategoryPrices);
+      const sanitized = sanitizeSettingsBeforeSave(settings);
+      const res = await api.saveSettings(token, sanitized, syncCategoryPrices);
       setSettings(res.settings);
       setTemplates(res.templates);
       onSettingsChanged();
@@ -522,8 +551,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {toast && (
-          <div className="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-semibold text-[#065F46] flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-[#0E4032] text-white shadow-xl border border-[#A7F3D0]/40 text-xs font-semibold flex items-center gap-2"
+          >
+            <CheckCircle2 className="w-4 h-4 text-[#6EE7B7] shrink-0" />
             <span>{toast}</span>
           </div>
         )}
@@ -993,48 +1026,168 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         {activeTab === 'settings' && settings && (
           <form onSubmit={handleSaveSettings} className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* WhatsApp & Support */}
-              <div className="bg-white rounded-xl border border-[#E5DCCB] p-6 space-y-4">
-                <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
-                  WhatsApp &amp; Concierge Details
-                </h2>
+              {/* Support & Contact Settings */}
+              <div className="bg-white rounded-xl border border-[#E5DCCB] p-6 space-y-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
+                      Support &amp; Contact Settings
+                    </h2>
+                    <p className="text-xs text-[#5B635E] mt-1">
+                      Control the floating WhatsApp &amp; Telegram support buttons shown across the storefront.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Toggle Switches */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-[#E5DCCB] bg-[#FAF7F2]/80">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <MessageCircle className="w-4 h-4 text-[#0E4032] shrink-0" />
+                      <span className="text-xs font-semibold text-[#1D2420] truncate">
+                        WhatsApp Support
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settings.whatsappEnabled ?? true}
+                      aria-label="Enable WhatsApp Support"
+                      onClick={() =>
+                        setSettings({
+                          ...settings,
+                          whatsappEnabled: !(settings.whatsappEnabled ?? true),
+                        })
+                      }
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
+                        (settings.whatsappEnabled ?? true) ? 'bg-[#0E4032]' : 'bg-[#D1D5DB]'
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${
+                          (settings.whatsappEnabled ?? true) ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-[#E5DCCB] bg-[#FAF7F2]/80">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Send className="w-4 h-4 text-[#229ED9] shrink-0" />
+                      <span className="text-xs font-semibold text-[#1D2420] truncate">
+                        Telegram Support
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settings.telegramEnabled ?? true}
+                      aria-label="Enable Telegram Support"
+                      onClick={() =>
+                        setSettings({
+                          ...settings,
+                          telegramEnabled: !(settings.telegramEnabled ?? true),
+                        })
+                      }
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
+                        (settings.telegramEnabled ?? true) ? 'bg-[#229ED9]' : 'bg-[#D1D5DB]'
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${
+                          (settings.telegramEnabled ?? true) ? 'translate-x-5' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-xs font-semibold mb-1">
-                    WhatsApp Digits (for wa.me links, e.g. 923001234567)
+                    WhatsApp Number
                   </label>
                   <input
-                    required
                     value={settings.whatsappNumber}
                     onChange={(e) =>
                       setSettings({ ...settings, whatsappNumber: e.target.value })
                     }
+                    placeholder="923001234567"
                     className="w-full px-3 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
                   />
+                  <p className="mt-1 text-[11px] text-[#6B736E]">
+                    e.g., 923001234567 without + or spaces
+                  </p>
                 </div>
+
                 <div>
                   <label className="block text-xs font-semibold mb-1">
-                    WhatsApp Display Number
+                    WhatsApp Pre-filled Message
                   </label>
-                  <input
-                    required
-                    value={settings.whatsappDisplay}
+                  <textarea
+                    rows={2}
+                    value={settings.whatsappMessage ?? ''}
                     onChange={(e) =>
-                      setSettings({ ...settings, whatsappDisplay: e.target.value })
+                      setSettings({ ...settings, whatsappMessage: e.target.value })
                     }
+                    placeholder="Assalam-o-Alaikum Invora! I have a question about an invitation card."
                     className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
                   />
                 </div>
+
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Support Email</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    Telegram Username
+                  </label>
                   <input
-                    type="email"
-                    required
-                    value={settings.supportEmail}
+                    value={settings.telegramUsername ?? ''}
                     onChange={(e) =>
-                      setSettings({ ...settings, supportEmail: e.target.value })
+                      setSettings({ ...settings, telegramUsername: e.target.value })
                     }
-                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                    placeholder="invora_support"
+                    className="w-full px-3 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
                   />
+                  <p className="mt-1 text-[11px] text-[#6B736E]">
+                    e.g., invora_support without @
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">
+                      WhatsApp Display Number
+                    </label>
+                    <input
+                      required
+                      value={settings.whatsappDisplay}
+                      onChange={(e) =>
+                        setSettings({ ...settings, whatsappDisplay: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Support Email</label>
+                    <input
+                      type="email"
+                      required
+                      value={settings.supportEmail}
+                      onChange={(e) =>
+                        setSettings({ ...settings, supportEmail: e.target.value })
+                      }
+                      className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-1 flex justify-end">
+                  <button
+                    type="button"
+                    disabled={busyAction}
+                    onClick={() => void handleSaveSupportSettings()}
+                    className="px-5 py-2.5 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg cursor-pointer transition-colors"
+                  >
+                    Save Support Settings
+                  </button>
                 </div>
               </div>
 

@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import type { SiteSettings } from '../../types';
-import { normalizeWhatsappHref } from '../../utils/api';
+import { normalizeTelegramHref, normalizeWhatsappHref } from '../../utils/api';
+import { FloatingSupportWidget } from './FloatingSupportWidget';
 
 interface SiteLayoutProps {
   currentPath: string;
   onNavigate: (path: string) => void;
   settings: SiteSettings | null;
+  hideFloatingSupport?: boolean;
   children: React.ReactNode;
 }
 
@@ -14,6 +16,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
   currentPath,
   onNavigate,
   settings,
+  hideFloatingSupport = false,
   children,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -187,18 +190,31 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
                   Contact Concierge
                 </a>
               </li>
-              {settings && (
+              {settings && settings.whatsappEnabled !== false && settings.whatsappNumber && (
                 <li>
                   <a
                     href={normalizeWhatsappHref(
                       settings.whatsappNumber,
-                      'Assalam-o-Alaikum INVORA, I would like assistance with a digital invitation.',
+                      settings.whatsappMessage ||
+                        'Assalam-o-Alaikum Invora! I have a question about an invitation card.',
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-[#0E4032] transition-colors"
                   >
-                    WhatsApp ({settings.whatsappDisplay})
+                    WhatsApp ({settings.whatsappDisplay || settings.whatsappNumber})
+                  </a>
+                </li>
+              )}
+              {settings && settings.telegramEnabled !== false && settings.telegramUsername && (
+                <li>
+                  <a
+                    href={normalizeTelegramHref(settings.telegramUsername)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#0E4032] transition-colors"
+                  >
+                    Telegram (@{settings.telegramUsername.replace(/^@+/, '')})
                   </a>
                 </li>
               )}
@@ -311,6 +327,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
           </div>
         </div>
       )}
+      <FloatingSupportWidget settings={settings} hidden={hideFloatingSupport} />
     </div>
   );
 };

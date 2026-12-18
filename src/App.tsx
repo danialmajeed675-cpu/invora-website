@@ -22,11 +22,13 @@ export default function App() {
   // Admin session stored strictly in React memory (never localStorage/sessionStorage)
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [adminEmail, setAdminEmail] = useState<string>('');
+  const [isFullScreenPreview, setIsFullScreenPreview] = useState<boolean>(false);
 
   const navigate = useCallback((nextPath: string) => {
     if (nextPath !== window.location.pathname) {
       window.history.pushState({}, '', nextPath);
     }
+    setIsFullScreenPreview(false);
     setPath(nextPath);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -127,6 +129,7 @@ export default function App() {
           template={tpl}
           loading={loadingInitial}
           experience={settings?.experience}
+          onFullScreenChange={setIsFullScreenPreview}
           onNavigate={navigate}
         />
       );
@@ -176,7 +179,12 @@ export default function App() {
   };
 
   return (
-    <SiteLayout currentPath={path} onNavigate={navigate} settings={settings}>
+    <SiteLayout
+      currentPath={path}
+      onNavigate={navigate}
+      settings={settings}
+      hideFloatingSupport={isFullScreenPreview || path.startsWith('/admin')}
+    >
       {renderPage()}
     </SiteLayout>
   );
