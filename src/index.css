@@ -517,8 +517,8 @@
 .curtain-left {
   transform-origin: left center;
   transition:
-    transform 1.7s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.6s ease 1.2s;
+    transform 2.5s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.75s ease 1.9s;
   will-change: transform, opacity;
 }
 .curtain-left.is-open {
@@ -529,8 +529,8 @@
 .curtain-right {
   transform-origin: right center;
   transition:
-    transform 1.7s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.6s ease 1.2s;
+    transform 2.5s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.75s ease 1.9s;
   will-change: transform, opacity;
 }
 .curtain-right.is-open {
@@ -765,11 +765,11 @@
 }
 
 .animate-iris-open {
-  animation: irisPortalOpen 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: irisPortalOpen 2.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-veil-lift {
-  animation: bridalVeilLift 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: bridalVeilLift 2.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-candle-flicker {
@@ -935,6 +935,36 @@
   animation: videoGlowPulse 2.2s ease-in-out infinite;
 }
 
+@keyframes reelProgress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes compactSceneFade {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-reel-progress {
+  transform-origin: left center;
+  animation: reelProgress 12800ms linear forwards;
+  will-change: transform;
+}
+
+.animate-compact-scene-fade {
+  animation: compactSceneFade 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-slow,
   .animate-card-reveal,
@@ -955,6 +985,8 @@
   .animate-ken-burns,
   .animate-video-title,
   .animate-video-glow,
+  .animate-reel-progress,
+  .animate-compact-scene-fade,
   .animate-seal-break,
   .animate-seam-beam,
   .animate-invite-emerge,

@@ -6,13 +6,13 @@ import {
   Clock,
   MapPin,
   MessageCircle,
-  Play,
   Sparkles,
 } from 'lucide-react';
 import type { AnimationStyle, InvitationDetails, InvitationTemplate } from '../../types';
 import { isSafeExternalUrl, normalizeWhatsappHref } from '../../utils/api';
 import { getTemplateSceneConfig } from '../../utils/melaArtworks';
 import { MelaParticleCanvas } from '../invitation/MelaParticleCanvas';
+import { LiveScrollVideoPreview } from './LiveScrollVideoPreview';
 
 interface RendererProps {
   template: InvitationTemplate;
@@ -951,45 +951,21 @@ export const InvitationCardRenderer: React.FC<RendererProps> = ({
   }
 
   const { palette, category } = template;
-  const scene = getTemplateSceneConfig(template, details);
 
   return (
-    <div
-      className="relative overflow-hidden rounded-xl border-2 min-h-[320px] flex flex-col justify-between shadow-md bg-[#090608] text-white"
-      style={{ borderColor: palette.accent }}
-    >
-      {/* Full-Bleed Occasion-Authentic 9:16 Illustrated Video Backdrop */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <img
-          src={scene.artworkSrc}
-          alt=""
-          className="w-full h-full object-cover animate-ken-burns"
+    <LiveScrollVideoPreview
+      template={template}
+      details={details}
+      contrastInk={getContrastInk(palette.accent)}
+      sceneOverlay={
+        <MelaAnimatedSceneLayer
+          animationStyle={template.animationStyle}
+          accent={palette.accent}
+          compact
         />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(8,5,8,0.44) 0%, rgba(8,5,8,0.06) 40%, rgba(8,5,8,0.88) 100%)',
-          }}
-        />
-      </div>
-
-      <MelaAnimatedSceneLayer
-        animationStyle={template.animationStyle}
-        accent={palette.accent}
-        compact
-      />
-
-      {/* Top Occasion Video Badge & Optional Couple/Celebrant Portrait */}
-      <div className="relative z-10 p-3 flex items-center justify-between gap-2">
-        <span
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] uppercase tracking-[0.16em] font-bold shadow-sm"
-          style={{ backgroundColor: palette.accent, color: getContrastInk(palette.accent) }}
-        >
-          <Play className="w-2.5 h-2.5 fill-current" />
-          {scene.badgeLabel}
-        </span>
-        {template.supportsPhoto && (
+      }
+      photoElement={
+        template.supportsPhoto ? (
           <div
             className="w-10 h-10 rounded-full overflow-hidden border-2 shadow-md"
             style={{ borderColor: palette.accent }}
@@ -1000,35 +976,16 @@ export const InvitationCardRenderer: React.FC<RendererProps> = ({
               className="w-full h-full object-cover"
             />
           </div>
-        )}
-      </div>
-
-      {/* Bottom Glassmorphic Title Plate */}
-      <div className="relative z-10 p-3">
-        <div
-          className="rounded-xl border px-3.5 py-3 text-center backdrop-blur-[4px]"
-          style={{
-            backgroundColor: 'rgba(10, 6, 10, 0.54)',
-            borderColor: `${palette.accent}78`,
-          }}
-        >
-          <div
-            className="text-[10px] uppercase tracking-[0.2em] font-semibold"
-            style={{ color: palette.accent }}
-          >
-            {details.milestoneYears || details.eventTitle}
-          </div>
-          <CoupleOrCelebrantTitle
-            details={details}
-            category={category}
-            className="font-display font-semibold mt-1 leading-tight text-2xl text-white"
-            ampersandStyle={{ color: palette.accent }}
-          />
-          <div className="mt-1.5 text-[11px] text-white/80 truncate">
-            {details.eventDate} · {details.venueName}
-          </div>
-        </div>
-      </div>
-    </div>
+        ) : undefined
+      }
+      coupleTitle={
+        <CoupleOrCelebrantTitle
+          details={details}
+          category={category}
+          className="font-display font-semibold mt-1 leading-tight text-2xl text-white"
+          ampersandStyle={{ color: palette.accent }}
+        />
+      }
+    />
   );
 };

@@ -41,9 +41,9 @@ type VideoAct = 'cover' | 'prelude' | 'names' | 'location';
 const DEFAULT_FALLBACK_PHOTO = '/src/assets/images/sample_couple_portrait_1797476119069.jpg';
 
 const PACE_PRELUDE_MS: Record<ExperienceSettings['animationPace'], number> = {
-  brisk: 2050,
-  standard: 2650,
-  graceful: 3350,
+  brisk: 2800,
+  standard: 3900,
+  graceful: 4900,
 };
 
 function getContrastInk(hex: string): string {
@@ -797,7 +797,7 @@ export const MelaVideoStage: React.FC<MelaVideoStageProps> = ({
 
     portalTimerRef.current = window.setTimeout(() => {
       setPortalOpen(true);
-    }, 90);
+    }, 320);
 
     const startTime = performance.now();
     const animateProgress = (now: number) => {
