@@ -64,7 +64,8 @@ function isSafePhotoUrl(val?: string | null): boolean {
   const trimmed = val.trim();
   return (
     trimmed.startsWith('/api/uploads/') ||
-    trimmed.startsWith('/src/assets/images/')
+    trimmed.startsWith('/src/assets/images/') ||
+    isSafeHttpUrl(trimmed)
   );
 }
 
@@ -178,6 +179,32 @@ const settingsSchema = z.object({
   bankIban: z.string().trim().min(6).max(60),
   contactAddress: z.string().trim().default('DHA Phase 5, Lahore, Pakistan'),
   contactHours: z.string().trim().default('Mon - Sat: 10:00 AM - 8:00 PKT'),
+  heroEyebrow: z.string().trim().max(120).default('INVORA Digital Invitation Studio · Pakistan'),
+  heroHeading: z.string().trim().max(180).default('Every Celebration Deserves a Beautiful Invitation.'),
+  heroSubheading: z
+    .string()
+    .trim()
+    .max(500)
+    .default(
+      'Create bespoke animated video & digital invitations for Weddings, Mehndi, Birthdays, Engagements, and Anniversaries—with live customization, Google Maps directions, and curated instrumental music.',
+    ),
+  categoriesEyebrow: z.string().trim().max(120).default('Curated Occasions'),
+  categoriesHeading: z.string().trim().max(160).default('Browse by Celebration'),
+  featuredEyebrow: z.string().trim().max(120).default('New 25 Bespoke Collection'),
+  featuredHeading: z.string().trim().max(160).default('Featured Animated Designs'),
+  categories: z
+    .array(
+      z.object({
+        id: categorySchema,
+        name: z.string().trim().min(1).max(60),
+        description: z.string().trim().max(260),
+        catalogTitle: z.string().trim().max(160),
+        catalogSubtitle: z.string().trim().max(360),
+        displayOrder: z.number().int().min(1).max(50),
+        showOnHomepage: z.boolean(),
+      }),
+    )
+    .default([]),
   collections: z.array(
     z.object({
       id: z.string(),
@@ -233,6 +260,14 @@ async function startServer() {
       supportEmail: s.supportEmail,
       contactAddress: s.contactAddress,
       contactHours: s.contactHours,
+      heroEyebrow: s.heroEyebrow,
+      heroHeading: s.heroHeading,
+      heroSubheading: s.heroSubheading,
+      categoriesEyebrow: s.categoriesEyebrow,
+      categoriesHeading: s.categoriesHeading,
+      featuredEyebrow: s.featuredEyebrow,
+      featuredHeading: s.featuredHeading,
+      categories: s.categories,
       collections: s.collections,
       jazzcashTitle: s.jazzcashTitle,
       jazzcashNumber: s.jazzcashNumber,
@@ -680,6 +715,12 @@ async function startServer() {
   // Admin Template Management
   app.post('/api/admin/templates', requireAdmin, (req, res) => {
     const schema = z.object({
+      id: z
+        .string()
+        .trim()
+        .max(80)
+        .regex(/^[a-z0-9-]*$/i, 'Slug may only contain letters, numbers, and hyphens')
+        .optional(),
       name: z.string().trim().min(2).max(80),
       category: categorySchema,
       supportsPhoto: z.boolean(),
@@ -689,11 +730,14 @@ async function startServer() {
       designVariant: z.string().trim().min(2).max(80),
       animationStyle: animationStyleSchema.default('royal-arch'),
       musicPreset: musicPresetSchema.default('wedding-sitar-harp'),
+      collection: z.string().trim().max(60).optional(),
+      isFeatured: z.boolean().optional(),
+      sortOrder: z.number().int().min(1).max(9999).optional(),
       artworkUrl: z
         .string()
         .trim()
-        .max(260)
-        .refine(isSafePhotoUrl, 'Invalid artwork path')
+        .max(500)
+        .refine(isSafePhotoUrl, 'Invalid artwork path or URL')
         .nullable()
         .optional(),
       palette: z.object({
@@ -718,7 +762,11 @@ async function startServer() {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(0, 32);
-    const id = `${parsed.data.category.slice(0, 3).toLowerCase()}-${slug}-${crypto.randomBytes(2).toString('hex')}`;
+    const customSlug = parsed.data.id?.trim().toLowerCase();
+    const id =
+      customSlug && customSlug.length >= 2 && !getTemplateById(customSlug, true)
+        ? customSlug
+        : `${parsed.data.category.slice(0, 3).toLowerCase()}-${slug}-${crypto.randomBytes(2).toString('hex')}`;
 
     const created = createTemplate({
       id,
@@ -732,6 +780,9 @@ async function startServer() {
       designVariant: parsed.data.designVariant,
       animationStyle: parsed.data.animationStyle,
       musicPreset: parsed.data.musicPreset,
+      collection: parsed.data.collection || 'original',
+      isFeatured: Boolean(parsed.data.isFeatured),
+      sortOrder: parsed.data.sortOrder,
       palette: parsed.data.palette,
       artworkUrl: parsed.data.artworkUrl ?? null,
       sampleData: parsed.data.sampleData,
@@ -751,11 +802,14 @@ async function startServer() {
       designVariant: z.string().trim().min(2).max(80).optional(),
       animationStyle: animationStyleSchema.optional(),
       musicPreset: musicPresetSchema.optional(),
+      collection: z.string().trim().max(60).optional(),
+      isFeatured: z.boolean().optional(),
+      sortOrder: z.number().int().min(1).max(9999).optional(),
       artworkUrl: z
         .string()
         .trim()
-        .max(260)
-        .refine(isSafePhotoUrl, 'Invalid artwork path')
+        .max(500)
+        .refine(isSafePhotoUrl, 'Invalid artwork path or URL')
         .nullable()
         .optional(),
       sampleData: invitationDetailsSchema.optional(),

@@ -54,6 +54,7 @@ interface StorybookInvitationStageProps {
   showMusicControls?: boolean;
   startOpened?: boolean;
   fullPage?: boolean;
+  onToggleExpand?: () => void;
 }
 
 function getInitials(details: InvitationDetails): { first: string; second: string } {
@@ -379,6 +380,7 @@ export const StorybookInvitationStage: React.FC<StorybookInvitationStageProps> =
   showMusicControls = true,
   startOpened = false,
   fullPage = false,
+  onToggleExpand,
 }) => {
   const accent = template.palette.accent || '#E8C684';
   const allowMusic = (experience?.enableMusicControls ?? true) && showMusicControls;
@@ -621,24 +623,25 @@ export const StorybookInvitationStage: React.FC<StorybookInvitationStageProps> =
     return { ...line, visible, isCurrent };
   });
 
-  const frameClass = isExpanded
+  const effectiveExpanded = isExpanded || fullPage;
+  const frameClass = effectiveExpanded
     ? 'w-full h-full max-w-[540px] max-h-screen sm:rounded-2xl rounded-none sm:h-[94vh]'
-    : fullPage
-      ? 'w-full max-w-[460px] h-[88vh] min-h-[600px] rounded-2xl'
-      : 'w-full max-w-[420px] h-[640px] rounded-2xl';
+    : 'w-full max-w-[420px] h-[640px] rounded-2xl';
 
   return (
     <div
       className={
-        isExpanded
+        isExpanded && !fullPage
           ? 'fixed inset-0 z-[100] bg-black/95 backdrop-blur-md flex items-center justify-center sm:p-4 p-0'
-          : 'flex flex-col items-center'
+          : fullPage
+            ? 'w-full h-full flex flex-col items-center justify-center sm:p-4 p-0'
+            : 'flex flex-col items-center'
       }
     >
       {/* Main 9:16 Interactive Storybook Viewport */}
       <div
         className={`relative mx-auto overflow-hidden border-2 shadow-[0_28px_80px_rgba(0,0,0,0.55)] bg-[#090608] text-white ${frameClass}`}
-        style={{ borderColor: isExpanded ? `${accent}88` : `${accent}AA` }}
+        style={{ borderColor: effectiveExpanded ? `${accent}88` : `${accent}AA` }}
       >
         {/* Top Floating Controls */}
         <div className="absolute top-3 left-3 right-3 z-40 flex items-center justify-between gap-2 pointer-events-none">
@@ -684,15 +687,23 @@ export const StorybookInvitationStage: React.FC<StorybookInvitationStageProps> =
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setIsExpanded((v) => !v)}
-              aria-label={isExpanded ? 'Exit full page' : 'Open full page'}
-              title={isExpanded ? 'Exit full page' : 'Open full page'}
-              className="w-8 h-8 rounded-full bg-black/55 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:bg-black/75 cursor-pointer"
-            >
-              {isExpanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-            </button>
+            {(!fullPage || onToggleExpand) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (fullPage && onToggleExpand) {
+                    onToggleExpand();
+                  } else {
+                    setIsExpanded((v) => !v);
+                  }
+                }}
+                aria-label={effectiveExpanded ? 'Exit full page' : 'Open full page'}
+                title={effectiveExpanded ? 'Exit full page' : 'Open full page'}
+                className="w-8 h-8 rounded-full bg-black/55 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:bg-black/75 cursor-pointer"
+              >
+                {effectiveExpanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              </button>
+            )}
           </div>
         </div>
 

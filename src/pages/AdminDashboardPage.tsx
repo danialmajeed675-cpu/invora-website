@@ -168,8 +168,12 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
   // Add Template State
   const [showAddTpl, setShowAddTpl] = useState(false);
+  const [newTplId, setNewTplId] = useState('');
   const [newTplName, setNewTplName] = useState('');
   const [newTplCategory, setNewTplCategory] = useState<InvitationCategory>('Party');
+  const [newTplCollection, setNewTplCollection] = useState<string>('original');
+  const [newTplIsFeatured, setNewTplIsFeatured] = useState(false);
+  const [newTplSortOrder, setNewTplSortOrder] = useState(56);
   const [newTplSupportsPhoto, setNewTplSupportsPhoto] = useState(false);
   const [newTplPrice, setNewTplPrice] = useState(1500);
   const [newTplTagline, setNewTplTagline] = useState('');
@@ -436,11 +440,15 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         venueName: 'Grand Courtyard Marquee',
         venueAddress: 'Gulberg III, Lahore',
         message: 'Join us for an unforgettable evening of joy and celebration.',
-        contactWhatsapp: '+92 300 1234567',
+        contactWhatsapp: settings?.whatsappDisplay || '+92 308 6867338',
       };
       await api.createTemplate(token, {
+        id: newTplId.trim() || undefined,
         name: newTplName,
         category: newTplCategory,
+        collection: newTplCollection || 'original',
+        isFeatured: newTplIsFeatured,
+        sortOrder: Number(newTplSortOrder) || undefined,
         supportsPhoto: newTplSupportsPhoto,
         pricePkr: Number(newTplPrice),
         tagline: newTplTagline,
@@ -460,7 +468,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         sampleData: baseSample,
       });
       setShowAddTpl(false);
+      setNewTplId('');
       setNewTplName('');
+      setNewTplCollection('original');
+      setNewTplIsFeatured(false);
       setNewTplTagline('');
       setNewTplDescription('');
       setNewTplArtworkUrl('');
@@ -508,6 +519,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       await api.updateTemplate(token, editingTpl.id, {
         name: editingTpl.name,
         category: editingTpl.category,
+        collection: editingTpl.collection || 'original',
+        isFeatured: Boolean(editingTpl.isFeatured),
+        sortOrder: Number(editingTpl.sortOrder) || 999,
         supportsPhoto: editingTpl.supportsPhoto,
         pricePkr: Number(editingTpl.pricePkr),
         isActive: editingTpl.isActive,
@@ -578,16 +592,16 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       const res = await api.saveSettings(token, sanitized, false);
       setSettings(res.settings);
       onSettingsChanged();
-      showNotice('Support & Contact settings saved.');
+      showNotice('Settings saved.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save support settings.');
+      setError(err instanceof Error ? err.message : 'Could not save settings.');
     } finally {
       setBusyAction(false);
     }
   };
 
-  const handleSaveSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveSettings = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!settings) return;
     if (hasWhatsappMismatch(settings)) {
       setError('Warning: WhatsApp Display Number and WhatsApp Link Number digits do not match. Update both to match before saving.');
@@ -614,7 +628,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       setTemplates(res.templates);
       onSettingsChanged();
       onTemplatesChanged();
-      showNotice('Studio settings & pricing saved.');
+      showNotice('Studio settings, categories & pricing saved.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save settings.');
     } finally {
@@ -843,8 +857,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   },
                   {
                     label: 'Party category / collection is visible on homepage',
-                    ok: templates.some((t) => t.category === 'Party' && t.isActive),
-                    detail: 'Party celebration category has active designs',
+                    ok:
+                      templates.some((t) => t.category === 'Party' && t.isActive) &&
+                      (settings?.categories?.find((c) => c.id === 'Party')?.showOnHomepage ?? true),
+                    detail: 'Party celebration category is enabled on homepage & has active designs',
                   },
                 ].map((item, idx) => (
                   <div
@@ -886,31 +902,188 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         )}
 
         {/* TAB: CATEGORIES */}
-        {activeTab === 'categories' && (
+        {activeTab === 'categories' && settings && (
           <div className="space-y-6">
-            <div>
-              <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
-                Categories Breakdown &amp; Pricing
-              </h2>
-              <p className="text-xs text-[#5B635E]">
-                Overview of all 6 celebration categories, active design counts, and pricing rules.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
+                  Categories Management &amp; Pricing
+                </h2>
+                <p className="text-xs text-[#5B635E]">
+                  Edit display names, homepage descriptions, display order, homepage visibility, and category pricing. Counts are calculated automatically from live designs.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={() => void handleSaveSettings()}
+                className="px-5 py-2.5 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg cursor-pointer self-start sm:self-auto"
+              >
+                {busyAction ? 'Saving...' : 'Save Categories & Pricing'}
+              </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {ALL_CATEGORIES.map((cat) => {
-                const catTemplates = templates.filter((t) => t.category === cat);
-                const pricing = settings?.categoryPricing[cat] || { standard: 1500, photo: 2000 };
+
+            <div className="bg-white rounded-xl border border-[#E5DCCB] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <label className="inline-flex items-center gap-2 font-semibold text-[#1D2420] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={syncCategoryPrices}
+                  onChange={(e) => setSyncCategoryPrices(e.target.checked)}
+                />
+                Apply updated category prices to existing templates on save
+              </label>
+              <label className="inline-flex items-center gap-2 font-semibold text-[#5B635E] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={allowLowPriceOverride}
+                  onChange={(e) => setAllowLowPriceOverride(e.target.checked)}
+                />
+                Allow price below PKR 1,500 override
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {ALL_CATEGORIES.map((catId, defaultIdx) => {
+                const catTemplates = templates.filter((t) => t.category === catId);
+                const pricing = settings.categoryPricing[catId] || { standard: 1500, photo: 1800 };
+                const catCfg = settings.categories?.find((c) => c.id === catId) || {
+                  id: catId,
+                  name: catId,
+                  description: '',
+                  catalogTitle: `${catId} Video Invitations`,
+                  catalogSubtitle: '',
+                  displayOrder: defaultIdx + 1,
+                  showOnHomepage: true,
+                };
+                const patchCat = (patch: Partial<typeof catCfg>) => {
+                  const baseList =
+                    settings.categories && settings.categories.length > 0
+                      ? settings.categories
+                      : ALL_CATEGORIES.map((id, i) => ({
+                          id,
+                          name: id,
+                          description: '',
+                          catalogTitle: `${id} Video Invitations`,
+                          catalogSubtitle: '',
+                          displayOrder: i + 1,
+                          showOnHomepage: true,
+                        }));
+                  const exists = baseList.some((c) => c.id === catId);
+                  const nextList = exists
+                    ? baseList.map((c) => (c.id === catId ? { ...c, ...patch } : c))
+                    : [...baseList, { ...catCfg, ...patch }];
+                  setSettings({ ...settings, categories: nextList });
+                };
+
                 return (
-                  <div key={cat} className="bg-white rounded-xl border border-[#E5DCCB] p-5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-display text-xl font-semibold text-[#0E4032]">{cat}</h3>
-                      <span className="px-2.5 py-1 text-xs font-semibold bg-[#FAF7F2] border border-[#E5DCCB] rounded-md">
-                        {catTemplates.length} designs
-                      </span>
+                  <div key={catId} className="bg-white rounded-xl border border-[#E5DCCB] p-5 space-y-3.5">
+                    <div className="flex items-center justify-between gap-2 border-b border-[#F0E9DC] pb-3">
+                      <div className="flex items-center gap-2.5">
+                        <h3 className="font-display text-xl font-semibold text-[#0E4032]">
+                          {catId}
+                        </h3>
+                        <span className="px-2.5 py-0.5 text-[11px] font-semibold bg-[#FAF7F2] border border-[#E5DCCB] rounded-md tabular-nums">
+                          {catTemplates.length} designs (auto)
+                        </span>
+                      </div>
+                      <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D2420] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={catCfg.showOnHomepage !== false}
+                          onChange={(e) => patchCat({ showOnHomepage: e.target.checked })}
+                        />
+                        Show on Homepage
+                      </label>
                     </div>
-                    <div className="text-xs text-[#5B635E] space-y-1">
-                      <div>Standard Price: <strong className="font-mono">{formatPkr(pricing.standard)}</strong></div>
-                      <div>Photo-Enabled Price: <strong className="font-mono">{formatPkr(pricing.photo)}</strong></div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-semibold text-[#5B635E] mb-1">
+                          Display Name
+                        </label>
+                        <input
+                          value={catCfg.name}
+                          onChange={(e) => patchCat({ name: e.target.value })}
+                          className="w-full px-2.5 py-1.5 text-xs border border-[#DCD2BF] rounded-lg"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#5B635E] mb-1">
+                          Display Order
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={catCfg.displayOrder}
+                          onChange={(e) => patchCat({ displayOrder: Number(e.target.value) || 1 })}
+                          className="w-full px-2.5 py-1.5 text-xs font-mono border border-[#DCD2BF] rounded-lg"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#5B635E] mb-1">
+                        Homepage Card Description
+                      </label>
+                      <input
+                        value={catCfg.description}
+                        onChange={(e) => patchCat({ description: e.target.value })}
+                        className="w-full px-2.5 py-1.5 text-xs border border-[#DCD2BF] rounded-lg"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#5B635E] mb-1">
+                        Category Page Heading
+                      </label>
+                      <input
+                        value={catCfg.catalogTitle}
+                        onChange={(e) => patchCat({ catalogTitle: e.target.value })}
+                        className="w-full px-2.5 py-1.5 text-xs border border-[#DCD2BF] rounded-lg"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 pt-1">
+                      <div>
+                        <label className="block text-[11px] text-[#5B635E] mb-1">
+                          Non-Photo Price (PKR)
+                        </label>
+                        <input
+                          type="number"
+                          min={100}
+                          value={pricing.standard}
+                          onChange={(e) =>
+                            setSettings({
+                              ...settings,
+                              categoryPricing: {
+                                ...settings.categoryPricing,
+                                [catId]: { ...pricing, standard: Number(e.target.value) },
+                              },
+                            })
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs font-mono border border-[#DCD2BF] rounded-lg tabular-nums"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-[#5B635E] mb-1">
+                          With Photo Price (PKR)
+                        </label>
+                        <input
+                          type="number"
+                          min={100}
+                          value={pricing.photo}
+                          onChange={(e) =>
+                            setSettings({
+                              ...settings,
+                              categoryPricing: {
+                                ...settings.categoryPricing,
+                                [catId]: { ...pricing, photo: Number(e.target.value) },
+                              },
+                            })
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs font-mono border border-[#DCD2BF] rounded-lg tabular-nums"
+                        />
+                      </div>
                     </div>
                   </div>
                 );
@@ -1275,6 +1448,20 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   />
                 </div>
                 <div>
+                  <label className="block text-xs font-semibold mb-1">Template Slug / URL ID (Optional)</label>
+                  <input
+                    value={newTplId}
+                    onChange={(e) => setNewTplId(e.target.value)}
+                    placeholder="auto-generated if blank (e.g. wed-royal-gold)"
+                    className="w-full px-3 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
+                  />
+                  {newTplId.trim() && (
+                    <div className="mt-1 text-[10px] font-mono text-[#5B635E]">
+                      URL: /template/{newTplId.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-')}
+                    </div>
+                  )}
+                </div>
+                <div>
                   <label className="block text-xs font-semibold mb-1">Category *</label>
                   <select
                     value={newTplCategory}
@@ -1289,6 +1476,28 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   </select>
                 </div>
                 <div>
+                  <label className="block text-xs font-semibold mb-1">Collection *</label>
+                  <select
+                    value={newTplCollection}
+                    onChange={(e) => setNewTplCollection(e.target.value)}
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  >
+                    {(settings?.collections && settings.collections.length > 0
+                      ? settings.collections
+                      : [
+                          { id: 'new', name: 'New 25 Collection' },
+                          { id: 'lab', name: '5 Bespoke Lab' },
+                          { id: 'premium', name: '20 Premium' },
+                          { id: 'original', name: 'Original 30' },
+                        ]
+                    ).map((col) => (
+                      <option key={col.id} value={col.id}>
+                        {col.name} ({col.id})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
                   <label className="block text-xs font-semibold mb-1">Price (PKR) *</label>
                   <input
                     type="number"
@@ -1297,6 +1506,16 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     value={newTplPrice}
                     onChange={(e) => setNewTplPrice(Number(e.target.value))}
                     className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Display Order</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={newTplSortOrder}
+                    onChange={(e) => setNewTplSortOrder(Number(e.target.value) || 56)}
+                    className="w-full px-3 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
                   />
                 </div>
                 <div>
@@ -1351,10 +1570,16 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold mb-1">Template Artwork Image (Optional)</label>
-                  <div className="flex items-center gap-2">
-                    <label className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-[#DCD2BF] rounded-lg hover:bg-[#FAF7F2] cursor-pointer">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold mb-1">Preview Image / Video URL (or Upload Image)</label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      value={newTplArtworkUrl}
+                      onChange={(e) => setNewTplArtworkUrl(e.target.value)}
+                      placeholder="https://... or /src/assets/images/..."
+                      className="flex-1 min-w-[180px] px-3 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
+                    />
+                    <label className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border border-[#DCD2BF] rounded-lg hover:bg-[#FAF7F2] cursor-pointer shrink-0">
                       <ImagePlus className="w-3.5 h-3.5 text-[#0E4032]" />
                       {uploadingArtwork ? 'Uploading...' : 'Upload Image'}
                       <input
@@ -1368,14 +1593,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                         }}
                       />
                     </label>
-                    {newTplArtworkUrl && (
-                      <span className="text-[11px] text-[#0E4032] font-medium truncate">
-                        Image attached
-                      </span>
-                    )}
                   </div>
                 </div>
-                <div className="flex items-center gap-2 pt-5">
+                <div className="flex items-center gap-2 pt-2">
                   <input
                     id="tpl-photo-toggle"
                     type="checkbox"
@@ -1383,7 +1603,18 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     onChange={(e) => setNewTplSupportsPhoto(e.target.checked)}
                   />
                   <label htmlFor="tpl-photo-toggle" className="text-xs font-semibold">
-                    Supports Customer Photo Upload
+                    Photo-Enabled Template
+                  </label>
+                </div>
+                <div className="flex items-center gap-2 pt-2">
+                  <input
+                    id="tpl-featured-toggle"
+                    type="checkbox"
+                    checked={newTplIsFeatured}
+                    onChange={(e) => setNewTplIsFeatured(e.target.checked)}
+                  />
+                  <label htmlFor="tpl-featured-toggle" className="text-xs font-semibold">
+                    Featured on Homepage
                   </label>
                 </div>
                 <div className="sm:col-span-2 lg:col-span-3">
@@ -1424,7 +1655,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 <thead>
                   <tr className="border-b border-[#E5DCCB] bg-[#FAF7F2] text-[#5B635E]">
                     <th className="py-3 px-4 font-semibold">Template</th>
-                    <th className="py-3 px-4 font-semibold">Category</th>
+                    <th className="py-3 px-4 font-semibold">Category &amp; Collection</th>
                     <th className="py-3 px-4 font-semibold">Animation &amp; Music</th>
                     <th className="py-3 px-4 font-semibold">Price (PKR)</th>
                     <th className="py-3 px-4 font-semibold">Availability</th>
@@ -1456,14 +1687,26 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                             </div>
                           )}
                           <div>
-                            <div className="font-semibold text-[#1D2420]">{tpl.name}</div>
+                            <div className="font-semibold text-[#1D2420] flex items-center gap-1.5 flex-wrap">
+                              <span>{tpl.name}</span>
+                              {tpl.isFeatured && (
+                                <span className="px-1.5 py-0.5 text-[10px] font-semibold bg-[#FAF4E8] text-[#7A591E] border border-[#E5C98B] rounded">
+                                  Featured
+                                </span>
+                              )}
+                            </div>
                             <div className="font-mono text-[11px] text-[#6B736E]">
-                              {tpl.id} · {tpl.supportsPhoto ? 'Photo' : 'Text Only'}
+                              /template/{tpl.id} · {tpl.supportsPhoto ? 'Photo' : 'Text Only'}
                             </div>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3 px-4">{tpl.category}</td>
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-[#1D2420]">{tpl.category}</div>
+                        <div className="text-[11px] text-[#6B736E]">
+                          {tpl.collection || 'original'}
+                        </div>
+                      </td>
                       <td className="py-3 px-4">
                         <div className="font-medium text-[#1D2420]">{tpl.animationStyle}</div>
                         <div className="text-[11px] text-[#6B736E]">
@@ -1551,6 +1794,102 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
         {/* TAB 3: SETTINGS & CATEGORY PRICING */}
         {activeTab === 'settings' && settings && (
           <form onSubmit={handleSaveSettings} className="space-y-6">
+            {/* Homepage Headings & Second Heading Control */}
+            <div className="bg-white rounded-xl border border-[#E5DCCB] p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
+                    Homepage Headings &amp; Second Heading
+                  </h2>
+                  <p className="text-xs text-[#5B635E]">
+                    Update the main homepage headline, second heading (hero subheading), and section titles shown across the homepage.
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={busyAction}
+                  className="px-4 py-2 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg cursor-pointer self-start sm:self-auto"
+                >
+                  Save Headings
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Top Eyebrow Label</label>
+                  <input
+                    value={settings.heroEyebrow ?? ''}
+                    onChange={(e) =>
+                      setSettings({ ...settings, heroEyebrow: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Hero Main Heading (H1)</label>
+                  <input
+                    value={settings.heroHeading ?? ''}
+                    onChange={(e) =>
+                      setSettings({ ...settings, heroHeading: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold mb-1">
+                    Homepage Second Heading / Hero Subheading
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={settings.heroSubheading ?? ''}
+                    onChange={(e) =>
+                      setSettings({ ...settings, heroSubheading: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Categories Eyebrow</label>
+                  <input
+                    value={settings.categoriesEyebrow ?? ''}
+                    onChange={(e) =>
+                      setSettings({ ...settings, categoriesEyebrow: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Categories Section Heading</label>
+                  <input
+                    value={settings.categoriesHeading ?? ''}
+                    onChange={(e) =>
+                      setSettings({ ...settings, categoriesHeading: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Featured Collection Label</label>
+                  <input
+                    value={settings.featuredEyebrow ?? ''}
+                    onChange={(e) =>
+                      setSettings({ ...settings, featuredEyebrow: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Featured Section Heading</label>
+                  <input
+                    value={settings.featuredHeading ?? ''}
+                    onChange={(e) =>
+                      setSettings({ ...settings, featuredHeading: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Support & Contact Settings */}
               <div className="bg-white rounded-xl border border-[#E5DCCB] p-6 space-y-5">
@@ -1986,7 +2325,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {ALL_CATEGORIES.map((cat) => {
-                  const cfg = settings.categoryPricing[cat] || { standard: 800, photo: 1000 };
+                  const cfg = settings.categoryPricing[cat] || { standard: 1500, photo: 1800 };
                   return (
                     <div
                       key={cat}
@@ -2167,6 +2506,14 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       />
                     </div>
                     <div>
+                      <label className="block text-xs font-semibold mb-1">Template URL</label>
+                      <input
+                        readOnly
+                        value={`/template/${editingTpl.id}`}
+                        className="w-full px-3 py-2 text-xs font-mono bg-[#FAF7F2] text-[#5B635E] border border-[#DCD2BF] rounded-lg"
+                      />
+                    </div>
+                    <div>
                       <label className="block text-xs font-semibold mb-1">Category *</label>
                       <select
                         value={editingTpl.category}
@@ -2186,6 +2533,30 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       </select>
                     </div>
                     <div>
+                      <label className="block text-xs font-semibold mb-1">Collection *</label>
+                      <select
+                        value={editingTpl.collection || 'original'}
+                        onChange={(e) =>
+                          setEditingTpl({ ...editingTpl, collection: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                      >
+                        {(settings?.collections && settings.collections.length > 0
+                          ? settings.collections
+                          : [
+                              { id: 'new', name: 'New 25 Collection' },
+                              { id: 'lab', name: '5 Bespoke Lab' },
+                              { id: 'premium', name: '20 Premium' },
+                              { id: 'original', name: 'Original 30' },
+                            ]
+                        ).map((col) => (
+                          <option key={col.id} value={col.id}>
+                            {col.name} ({col.id})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
                       <label className="block text-xs font-semibold mb-1">Price (PKR) *</label>
                       <input
                         type="number"
@@ -2199,6 +2570,21 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       />
                     </div>
                     <div>
+                      <label className="block text-xs font-semibold mb-1">Display Order</label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={editingTpl.sortOrder ?? 999}
+                        onChange={(e) =>
+                          setEditingTpl({
+                            ...editingTpl,
+                            sortOrder: Number(e.target.value) || 999,
+                          })
+                        }
+                        className="w-full px-3 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
                       <label className="block text-xs font-semibold mb-1">Design Variant</label>
                       <select
                         value={editingTpl.designVariant}
@@ -2248,6 +2634,16 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
                       <input
                         type="checkbox"
+                        checked={Boolean(editingTpl.isFeatured)}
+                        onChange={(e) =>
+                          setEditingTpl({ ...editingTpl, isFeatured: e.target.checked })
+                        }
+                      />
+                      Featured on Homepage
+                    </label>
+                    <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer sm:col-span-2">
+                      <input
+                        type="checkbox"
                         checked={editingTpl.isActive}
                         onChange={(e) =>
                           setEditingTpl({ ...editingTpl, isActive: e.target.checked })
@@ -2257,11 +2653,22 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     </label>
                   </div>
 
-                  {/* Artwork Uploader */}
+                  {/* Artwork URL & Uploader */}
                   <div className="pt-3 border-t border-[#F0E9DC] space-y-2.5">
                     <label className="block text-xs font-semibold">
-                      Template Background / Accent Image
+                      Preview Image / Artwork URL (or Upload Image)
                     </label>
+                    <input
+                      value={editingTpl.artworkUrl || ''}
+                      onChange={(e) =>
+                        setEditingTpl({
+                          ...editingTpl,
+                          artworkUrl: e.target.value.trim() || null,
+                        })
+                      }
+                      placeholder="https://... or /src/assets/images/..."
+                      className="w-full px-3 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
+                    />
                     <div className="flex flex-wrap items-center gap-3">
                       {editingTpl.artworkUrl && (
                         <img

@@ -19,6 +19,7 @@ interface AnimatedEnvelopeStageProps {
   showMusicControls?: boolean;
   startOpened?: boolean;
   fullPage?: boolean;
+  onToggleExpand?: () => void;
 }
 
 type StagePhase = 'closed' | 'unsealing' | 'sliding' | 'opened';
@@ -134,6 +135,7 @@ export const AnimatedEnvelopeStage: React.FC<AnimatedEnvelopeStageProps> = ({
   showMusicControls = true,
   startOpened = false,
   fullPage = false,
+  onToggleExpand,
 }) => {
   const [phase, setPhase] = useState<StagePhase>(startOpened ? 'opened' : 'closed');
   const [musicPlaying, setMusicPlaying] = useState(false);
@@ -168,6 +170,7 @@ export const AnimatedEnvelopeStage: React.FC<AnimatedEnvelopeStageProps> = ({
         showMusicControls={showMusicControls}
         startOpened={startOpened}
         fullPage={fullPage}
+        onToggleExpand={onToggleExpand}
       />
     );
   }

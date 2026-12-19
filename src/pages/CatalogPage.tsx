@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import type { InvitationCategory, InvitationTemplate } from '../types';
+import type { CollectionConfig, InvitationCategory, InvitationTemplate, SiteSettings } from '../types';
 import { ALL_CATEGORIES } from '../types';
 import { formatPkr } from '../utils/api';
 import { InvitationCardRenderer } from '../components/templates/InvitationCardRenderer';
@@ -8,9 +8,17 @@ import { isBespokeTemplateId } from '../components/invitation/BespokeTemplateSta
 
 interface CatalogPageProps {
   templates: InvitationTemplate[];
+  settings?: SiteSettings | null;
   fixedCategory?: InvitationCategory;
   onNavigate: (path: string) => void;
 }
+
+const DEFAULT_COLLECTIONS: CollectionConfig[] = [
+  { id: 'new', name: 'New 25 Collection', label: 'New' },
+  { id: 'lab', name: '5 Bespoke Lab', label: 'Lab' },
+  { id: 'premium', name: '20 Premium', label: 'Premium' },
+  { id: 'original', name: 'Original 30', label: 'Studio Classic' },
+];
 
 const CATEGORY_HEADINGS: Record<InvitationCategory, { title: string; subtitle: string }> = {
   Wedding: {
@@ -39,8 +47,26 @@ const CATEGORY_HEADINGS: Record<InvitationCategory, { title: string; subtitle: s
   },
 };
 
+function matchesTemplateCollection(t: InvitationTemplate, filter: string): boolean {
+  if (filter === 'all') return true;
+  const col =
+    t.collection ||
+    (t.id.startsWith('lab-') ? 'lab' : t.id.startsWith('prem-') ? 'premium' : 'original');
+  if (filter === 'new') {
+    return col === 'new' || col === 'lab' || col === 'premium' || isBespokeTemplateId(t.id);
+  }
+  if (filter === 'classic' || filter === 'original') {
+    return (
+      col === 'original' ||
+      (!isBespokeTemplateId(t.id) && col !== 'lab' && col !== 'premium' && col !== 'new')
+    );
+  }
+  return col === filter;
+}
+
 export const CatalogPage: React.FC<CatalogPageProps> = ({
   templates,
+  settings,
   fixedCategory,
   onNavigate,
 }) => {
@@ -52,10 +78,10 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     }
     return 'All';
   });
-  const [collectionFilter, setCollectionFilter] = useState<'all' | 'new' | 'lab' | 'premium' | 'classic'>(() => {
+  const [collectionFilter, setCollectionFilter] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const p = new URLSearchParams(window.location.search).get('collection');
-      if (p === 'new' || p === 'lab' || p === 'premium' || p === 'classic') return p;
+      if (p) return p === 'classic' ? 'original' : p;
     }
     return 'all';
   });
@@ -66,10 +92,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
   const filtered = useMemo(() => {
     const matches = templates.filter((t) => {
-      if (collectionFilter === 'new' && !isBespokeTemplateId(t.id)) return false;
-      if (collectionFilter === 'lab' && !t.id.startsWith('lab-')) return false;
-      if (collectionFilter === 'premium' && !t.id.startsWith('prem-')) return false;
-      if (collectionFilter === 'classic' && isBespokeTemplateId(t.id)) return false;
+      if (!matchesTemplateCollection(t, collectionFilter)) return false;
       if (activeCategory !== 'All' && t.category !== activeCategory) return false;
       if (photoFilter === 'photo' && !t.supportsPhoto) return false;
       if (photoFilter === 'non-photo' && t.supportsPhoto) return false;
@@ -84,7 +107,6 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       return true;
     });
 
-    // Always place the brand-new 25 Bespoke templates FIRST (5 Lab -> 20 Premium -> Classic Studio)
     return [...matches].sort((a, b) => {
       const rank = (id: string) => (id.startsWith('lab-') ? 0 : id.startsWith('prem-') ? 1 : 2);
       const rDiff = rank(a.id) - rank(b.id);
@@ -93,15 +115,26 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     });
   }, [templates, collectionFilter, activeCategory, photoFilter, searchQuery]);
 
-  const newCount = templates.filter((t) => isBespokeTemplateId(t.id)).length;
-  const labCount = templates.filter((t) => t.id.startsWith('lab-')).length;
-  const premCount = templates.filter((t) => t.id.startsWith('prem-')).length;
-  const classicCount = templates.length - newCount;
+  const activeCollections =
+    settings?.collections && settings.collections.length > 0
+      ? settings.collections
+      : DEFAULT_COLLECTIONS;
+
+  const getCategoryDisplayName = (cat: InvitationCategory) =>
+    settings?.categories?.find((c) => c.id === cat)?.name || cat;
+
+  const getFixedCategoryHeading = (cat: InvitationCategory) => {
+    const cfg = settings?.categories?.find((c) => c.id === cat);
+    return {
+      title: cfg?.catalogTitle || CATEGORY_HEADINGS[cat].title,
+      subtitle: cfg?.catalogSubtitle || CATEGORY_HEADINGS[cat].subtitle,
+    };
+  };
 
   const dynamicTitle = (() => {
-    if (fixedCategory) return CATEGORY_HEADINGS[fixedCategory].title;
+    if (fixedCategory) return getFixedCategoryHeading(fixedCategory).title;
     if (selectedCategory !== 'All' && collectionFilter === 'all') {
-      return `${filtered.length} ${selectedCategory} Designs`;
+      return `${filtered.length} ${getCategoryDisplayName(selectedCategory)} Designs`;
     }
     if (collectionFilter === 'new' && selectedCategory === 'All') {
       return `${filtered.length} New Designs`;
@@ -112,11 +145,15 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     if (collectionFilter === 'premium' && selectedCategory === 'All') {
       return `${filtered.length} Premium Designs`;
     }
-    if (collectionFilter === 'classic' && selectedCategory === 'All') {
+    if ((collectionFilter === 'original' || collectionFilter === 'classic') && selectedCategory === 'All') {
       return `${filtered.length} Original Designs`;
     }
+    if (collectionFilter !== 'all' && selectedCategory === 'All') {
+      const foundCol = activeCollections.find((c) => c.id === collectionFilter);
+      return `${filtered.length} ${foundCol?.name || collectionFilter} Designs`;
+    }
     if (selectedCategory !== 'All') {
-      return `${filtered.length} ${selectedCategory} Designs`;
+      return `${filtered.length} ${getCategoryDisplayName(selectedCategory)} Designs`;
     }
     return templates.length > 0
       ? `All ${templates.length} Animated Video Invitations`
@@ -124,14 +161,21 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   })();
 
   const heading = fixedCategory
-    ? CATEGORY_HEADINGS[fixedCategory]
+    ? getFixedCategoryHeading(fixedCategory)
     : {
         title: dynamicTitle,
         subtitle:
           'Every Wedding, Mehndi, Birthday, Engagement, and Anniversary card features occasion-matched animated video scenes, live particles, and curated music.',
       };
 
-  const availableCategories = ALL_CATEGORIES.filter((cat) =>
+  const orderedCategories =
+    settings?.categories && settings.categories.length > 0
+      ? [...settings.categories]
+          .sort((a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99))
+          .map((c) => c.id)
+      : ALL_CATEGORIES;
+
+  const availableCategories = orderedCategories.filter((cat) =>
     templates.some((t) => t.category === cat),
   );
 
@@ -149,32 +193,38 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
         </p>
       </div>
 
-      {/* Collection Strip: Highlight the brand-new 25 Bespoke Templates */}
+      {/* Collection Strip */}
       <div className="mt-7 flex flex-wrap items-center gap-2">
-        {(
-          [
-            { id: 'all', label: `All Designs (${templates.length})` },
-            { id: 'new', label: `New 25 Collection (${newCount})` },
-            { id: 'lab', label: `5 Bespoke Lab (${labCount})` },
-            { id: 'premium', label: `20 Premium (${premCount})` },
-            { id: 'classic', label: `Original 30 (${classicCount})` },
-          ] as const
-        ).map((col) => (
-          <button
-            key={col.id}
-            type="button"
-            onClick={() => setCollectionFilter(col.id)}
-            className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
-              collectionFilter === col.id
-                ? 'bg-[#0E4032] text-white border-[#0E4032] shadow-sm'
-                : col.id === 'new'
-                  ? 'bg-[#FAF4E8] text-[#6B4F1F] border-[#B89352] hover:bg-[#F3E7CE]'
-                  : 'bg-white text-[#4A534E] border-[#DCD2BF] hover:bg-[#FAF7F2]'
-            }`}
-          >
-            {col.label}
-          </button>
-        ))}
+        <button
+          type="button"
+          onClick={() => setCollectionFilter('all')}
+          className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
+            collectionFilter === 'all'
+              ? 'bg-[#0E4032] text-white border-[#0E4032] shadow-sm'
+              : 'bg-white text-[#4A534E] border-[#DCD2BF] hover:bg-[#FAF7F2]'
+          }`}
+        >
+          All Designs ({templates.length})
+        </button>
+        {activeCollections.map((col) => {
+          const colCount = templates.filter((t) => matchesTemplateCollection(t, col.id)).length;
+          return (
+            <button
+              key={col.id}
+              type="button"
+              onClick={() => setCollectionFilter(col.id)}
+              className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
+                collectionFilter === col.id
+                  ? 'bg-[#0E4032] text-white border-[#0E4032] shadow-sm'
+                  : col.id === 'new'
+                    ? 'bg-[#FAF4E8] text-[#6B4F1F] border-[#B89352] hover:bg-[#F3E7CE]'
+                    : 'bg-white text-[#4A534E] border-[#DCD2BF] hover:bg-[#FAF7F2]'
+              }`}
+            >
+              {col.name} ({colCount})
+            </button>
+          );
+        })}
       </div>
 
       {/* Filters Toolbar */}
@@ -205,7 +255,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                       : 'text-[#545D57] hover:text-[#1D2420]'
                   }`}
                 >
-                  {cat} ({count})
+                  {getCategoryDisplayName(cat)} ({count})
                 </button>
               );
             })}

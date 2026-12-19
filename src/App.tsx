@@ -17,7 +17,9 @@ import { PremiumCollectionPreviewPage } from './pages/PremiumCollectionPreviewPa
 import { CustomizeTemplatePage } from './pages/CustomizeTemplatePage';
 
 export default function App() {
-  const [path, setPath] = useState<string>(() => window.location.pathname || '/');
+  const [path, setPath] = useState<string>(
+    () => `${window.location.pathname || '/'}${window.location.search || ''}`,
+  );
   const [templates, setTemplates] = useState<InvitationTemplate[]>([]);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [loadingInitial, setLoadingInitial] = useState(true);
@@ -37,7 +39,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onPopState = () => setPath(window.location.pathname || '/');
+    const onPopState = () =>
+      setPath(`${window.location.pathname || '/'}${window.location.search || ''}`);
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -119,22 +122,57 @@ export default function App() {
       );
     }
     if (pathname === '/invitations') {
-      return <CatalogPage templates={templates} onNavigate={navigate} />;
+      return <CatalogPage key={path} templates={templates} settings={settings} onNavigate={navigate} />;
     }
     if (pathname === '/wedding') {
-      return <CatalogPage templates={templates} fixedCategory="Wedding" onNavigate={navigate} />;
+      return (
+        <CatalogPage
+          templates={templates}
+          settings={settings}
+          fixedCategory="Wedding"
+          onNavigate={navigate}
+        />
+      );
     }
     if (pathname === '/mehndi') {
-      return <CatalogPage templates={templates} fixedCategory="Mehndi" onNavigate={navigate} />;
+      return (
+        <CatalogPage
+          templates={templates}
+          settings={settings}
+          fixedCategory="Mehndi"
+          onNavigate={navigate}
+        />
+      );
     }
     if (pathname === '/birthday') {
-      return <CatalogPage templates={templates} fixedCategory="Birthday" onNavigate={navigate} />;
+      return (
+        <CatalogPage
+          templates={templates}
+          settings={settings}
+          fixedCategory="Birthday"
+          onNavigate={navigate}
+        />
+      );
     }
     if (pathname === '/engagement') {
-      return <CatalogPage templates={templates} fixedCategory="Engagement" onNavigate={navigate} />;
+      return (
+        <CatalogPage
+          templates={templates}
+          settings={settings}
+          fixedCategory="Engagement"
+          onNavigate={navigate}
+        />
+      );
     }
     if (pathname === '/anniversary') {
-      return <CatalogPage templates={templates} fixedCategory="Anniversary" onNavigate={navigate} />;
+      return (
+        <CatalogPage
+          templates={templates}
+          settings={settings}
+          fixedCategory="Anniversary"
+          onNavigate={navigate}
+        />
+      );
     }
     if (pathname === '/preview-lab') {
       return <CreativeLabPage onNavigate={navigate} />;
@@ -152,8 +190,8 @@ export default function App() {
         />
       );
     }
-    if (path.startsWith('/customize/')) {
-      const id = decodeURIComponent(path.slice('/customize/'.length).split('?')[0].split('/')[0]);
+    if (pathname.startsWith('/customize/')) {
+      const id = decodeURIComponent(pathname.slice('/customize/'.length).split('/')[0]);
       const tpl = templates.find((t) => t.id === id) || null;
       return (
         <CustomizeTemplatePage
@@ -163,9 +201,9 @@ export default function App() {
         />
       );
     }
-    if (path === '/order' || path.startsWith('/order/')) {
-      const templateId = path.startsWith('/order/')
-        ? decodeURIComponent(path.slice('/order/'.length).split('/')[0])
+    if (pathname === '/order' || pathname.startsWith('/order/')) {
+      const templateId = pathname.startsWith('/order/')
+        ? decodeURIComponent(pathname.slice('/order/'.length).split('/')[0])
         : undefined;
       return (
         <OrderPage
@@ -175,8 +213,8 @@ export default function App() {
         />
       );
     }
-    if (path.startsWith('/payment/')) {
-      const orderId = decodeURIComponent(path.slice('/payment/'.length).split('/')[0]);
+    if (pathname.startsWith('/payment/')) {
+      const orderId = decodeURIComponent(pathname.slice('/payment/'.length).split('/')[0]);
       return (
         <PaymentInstructionsPage
           orderId={orderId}
@@ -185,14 +223,14 @@ export default function App() {
         />
       );
     }
-    if (path.startsWith('/edit/')) {
-      const token = decodeURIComponent(path.slice('/edit/'.length).split('/')[0]);
+    if (pathname.startsWith('/edit/')) {
+      const token = decodeURIComponent(pathname.slice('/edit/'.length).split('/')[0]);
       return <CustomerEditPage token={token} settings={settings} onNavigate={navigate} />;
     }
-    if (path === '/contact') {
+    if (pathname === '/contact') {
       return <ContactPage settings={settings} templates={templates} onNavigate={navigate} />;
     }
-    if (path === '/admin/login') {
+    if (pathname === '/admin/login') {
       return (
         <AdminLoginPage
           onLoginSuccess={(tok, email) => {

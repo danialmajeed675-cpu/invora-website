@@ -147,13 +147,25 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
               Collections
             </h3>
             <ul className="mt-3 space-y-2 text-sm">
-              {[
-                { label: 'Wedding Invitations', path: '/wedding' },
-                { label: 'Mehndi Invitations', path: '/mehndi' },
-                { label: 'Birthday Invitations', path: '/birthday' },
-                { label: 'Engagement Invitations', path: '/engagement' },
-                { label: 'Anniversary Invitations', path: '/anniversary' },
-              ].map((link) => (
+              {(settings?.categories && settings.categories.length > 0
+                ? [...settings.categories]
+                    .sort((a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99))
+                    .map((c) => ({
+                      label: `${c.name} Invitations`,
+                      path:
+                        c.id === 'Party'
+                          ? '/invitations?category=Party'
+                          : `/${c.id.toLowerCase()}`,
+                    }))
+                : [
+                    { label: 'Wedding Invitations', path: '/wedding' },
+                    { label: 'Mehndi Invitations', path: '/mehndi' },
+                    { label: 'Birthday Invitations', path: '/birthday' },
+                    { label: 'Engagement Invitations', path: '/engagement' },
+                    { label: 'Anniversary Invitations', path: '/anniversary' },
+                    { label: 'Party Invitations', path: '/invitations?category=Party' },
+                  ]
+              ).map((link) => (
                 <li key={link.path}>
                   <a
                     href={link.path}

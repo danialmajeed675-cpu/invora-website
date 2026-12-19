@@ -40,16 +40,56 @@ export const HomePage: React.FC<HomePageProps> = ({
   const isInitialLoading = loading && templates.length === 0;
   const lowestPrice = templates.length ? Math.min(...templates.map((t) => t.pricePkr)) : 1500;
   const newCount = templates.filter(
-    (t) => t.id.startsWith('lab-') || t.id.startsWith('prem-'),
+    (t) =>
+      t.collection === 'new' ||
+      t.collection === 'lab' ||
+      t.collection === 'premium' ||
+      t.id.startsWith('lab-') ||
+      t.id.startsWith('prem-'),
   ).length;
-  const featured = [
-    templates.find((t) => t.id === 'lab-chand-taron'), // Sky Lanterns & Fireworks 4-Scene Cinema
-    templates.find((t) => t.id === 'lab-rang-mehndi'), // Interactive Dhol Beat & Saffron Scrapbook
-    templates.find((t) => t.id === 'prem-christmas-book'), // 3D Hardcover Auto-Flipping Storybook
-    templates.find((t) => t.id === 'prem-emerald-mosaic'), // Emerald Mosaic Doors & Slide Deck
-    templates.find((t) => t.id === 'prem-velvet-heart'), // Velvet Heart Split & Cinema Reel
-    templates.find((t) => t.id === 'lab-gulzar-nikkah'), // Emerald Silk Scroll & Live Calligraphy
+
+  const explicitFeatured = templates
+    .filter((t) => t.isFeatured)
+    .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
+  const fallbackFeatured = [
+    templates.find((t) => t.id === 'lab-chand-taron'),
+    templates.find((t) => t.id === 'lab-rang-mehndi'),
+    templates.find((t) => t.id === 'prem-christmas-book'),
+    templates.find((t) => t.id === 'prem-emerald-mosaic'),
+    templates.find((t) => t.id === 'prem-velvet-heart'),
+    templates.find((t) => t.id === 'lab-gulzar-nikkah'),
   ].filter(Boolean) as InvitationTemplate[];
+  const featured = explicitFeatured.length > 0 ? explicitFeatured : fallbackFeatured;
+
+  const heroEyebrow = settings?.heroEyebrow || 'INVORA Digital Invitation Studio · Pakistan';
+  const heroHeading =
+    settings?.heroHeading || 'Every Celebration Deserves a Beautiful Invitation.';
+  const heroSubheading =
+    settings?.heroSubheading ||
+    'Create bespoke animated video & digital invitations for Weddings, Mehndi, Birthdays, Engagements, and Anniversaries—with live customization, Google Maps directions, and curated instrumental music.';
+  const categoriesEyebrow = settings?.categoriesEyebrow || 'Curated Occasions';
+  const categoriesHeading = settings?.categoriesHeading || 'Browse by Celebration';
+  const featuredEyebrow =
+    settings?.featuredEyebrow ||
+    settings?.collections?.find((c) => c.id === 'new')?.name ||
+    'New 25 Bespoke Collection';
+  const featuredHeading = settings?.featuredHeading || 'Featured Animated Designs';
+
+  const visibleCategories = (
+    settings?.categories && settings.categories.length > 0
+      ? [...settings.categories]
+          .sort((a, b) => (a.displayOrder ?? 99) - (b.displayOrder ?? 99))
+          .filter((c) => c.showOnHomepage !== false)
+      : ALL_CATEGORIES.map((id, idx) => ({
+          id,
+          name: id,
+          description: CATEGORY_COPY[id],
+          catalogTitle: `${id} Video Invitations`,
+          catalogSubtitle: CATEGORY_COPY[id],
+          displayOrder: idx + 1,
+          showOnHomepage: true,
+        }))
+  );
 
   return (
     <div>
@@ -58,13 +98,13 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center">
             <div className="text-xs font-semibold uppercase tracking-[0.22em] text-[#8E6D3B]">
-              INVORA Digital Invitation Studio · Pakistan
+              {heroEyebrow}
             </div>
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold tracking-tight text-[#1D2420] mt-3 leading-[1.06] text-balance">
-              Every Celebration Deserves a Beautiful Invitation.
+              {heroHeading}
             </h1>
             <p className="mt-4 text-base sm:text-lg text-[#545D57] leading-relaxed max-w-xl">
-              Create bespoke animated video &amp; digital invitations for Weddings, Mehndi, Birthdays, Engagements, and Anniversaries—with live customization, Google Maps directions, and curated instrumental music.
+              {heroSubheading}
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
@@ -136,10 +176,10 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5DCCB] pb-5">
           <div>
             <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8E6D3B]">
-              Curated Occasions
+              {categoriesEyebrow}
             </div>
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#1D2420] mt-1">
-              Browse by Celebration
+              {categoriesHeading}
             </h2>
           </div>
           <button
@@ -153,7 +193,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-          {ALL_CATEGORIES.map((cat) => {
+          {visibleCategories.map((catConfig) => {
+            const cat = catConfig.id;
             const catTemplates = templates.filter((t) => t.category === cat);
             const minPrice = catTemplates.length
               ? Math.min(...catTemplates.map((t) => t.pricePkr))
@@ -173,14 +214,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                     {minPrice > 0 && <span className="tabular-nums">From {formatPkr(minPrice)}</span>}
                   </div>
                   <h3 className="font-display text-2xl font-semibold text-[#1D2420] mt-2">
-                    {cat}
+                    {catConfig.name || cat}
                   </h3>
                   <p className="mt-1.5 text-xs text-[#5B635E] leading-relaxed">
-                    {CATEGORY_COPY[cat]}
+                    {catConfig.description || CATEGORY_COPY[cat]}
                   </p>
                 </div>
                 <div className="mt-4 pt-3 border-t border-[#F0E9DC] text-xs font-semibold text-[#0E4032] inline-flex items-center gap-1">
-                  Explore {cat}
+                  Explore {catConfig.name || cat}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
               </button>
@@ -195,10 +236,10 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6">
             <div>
               <div className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8E6D3B]">
-                New 25 Bespoke Collection
+                {featuredEyebrow}
               </div>
               <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#1D2420] mt-1">
-                Featured Animated Designs
+                {featuredHeading}
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">

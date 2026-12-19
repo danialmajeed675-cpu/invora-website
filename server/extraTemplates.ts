@@ -22,7 +22,7 @@ function buildSample(
     venueAddress,
     message,
     googleMapsUrl: `https://maps.google.com/?q=${encodeURIComponent(`${venueName} ${venueAddress}`)}`,
-    contactWhatsapp: '+92 300 1234567',
+    contactWhatsapp: '+92 308 6867338',
     additionalDetails: 'RSVP via WhatsApp · Kindly arrive 15 minutes early',
   };
 }

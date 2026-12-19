@@ -267,7 +267,12 @@ export const api = {
 
   createTemplate: (
     token: string,
-    payload: Omit<InvitationTemplate, 'id' | 'isActive' | 'sortOrder'>,
+    payload: Omit<InvitationTemplate, 'id' | 'isActive' | 'sortOrder'> & {
+      id?: string;
+      sortOrder?: number;
+      collection?: string;
+      isFeatured?: boolean;
+    },
   ) =>
     requestJson<{ template: InvitationTemplate }>('/api/admin/templates', {
       method: 'POST',
@@ -294,6 +299,9 @@ export const api = {
       musicPreset: InvitationTemplate['musicPreset'];
       artworkUrl: string | null;
       sampleData: InvitationDetails;
+      sortOrder: number;
+      collection: string;
+      isFeatured: boolean;
     }>,
   ) =>
     requestJson<{ template: InvitationTemplate }>(

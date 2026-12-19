@@ -127,6 +127,12 @@ export function initDatabase() {
   if (!colNames.has('music_preset')) {
     db.exec("ALTER TABLE templates ADD COLUMN music_preset TEXT NOT NULL DEFAULT 'wedding-sitar-harp'");
   }
+  if (!colNames.has('collection')) {
+    db.exec("ALTER TABLE templates ADD COLUMN collection TEXT NOT NULL DEFAULT 'original'");
+  }
+  if (!colNames.has('is_featured')) {
+    db.exec('ALTER TABLE templates ADD COLUMN is_featured INTEGER NOT NULL DEFAULT 0');
+  }
 
   // Seed default settings if absent
   const existingSettings = db
@@ -446,6 +452,31 @@ export function initDatabase() {
     }
     db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('whatsapp_sync_display_v2', '1')").run();
   }
+
+  // One-time migration: backfill template collection & default featured flags
+  const colFeatV1 = db
+    .prepare("SELECT value FROM settings WHERE key = 'tpl_collection_featured_v1'")
+    .get();
+  if (!colFeatV1) {
+    db.exec("UPDATE templates SET collection = 'lab' WHERE id LIKE 'lab-%'");
+    db.exec("UPDATE templates SET collection = 'premium' WHERE id LIKE 'prem-%'");
+    db.exec(
+      "UPDATE templates SET collection = 'original' WHERE id NOT LIKE 'lab-%' AND id NOT LIKE 'prem-%' AND (collection IS NULL OR collection = '')",
+    );
+    const featuredIds = [
+      'lab-chand-taron',
+      'lab-rang-mehndi',
+      'prem-christmas-book',
+      'prem-emerald-mosaic',
+      'prem-velvet-heart',
+      'lab-gulzar-nikkah',
+    ];
+    const markFeat = db.prepare('UPDATE templates SET is_featured = 1 WHERE id = ?');
+    for (const fid of featuredIds) {
+      markFeat.run(fid);
+    }
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('tpl_collection_featured_v1', '1')").run();
+  }
 }
 
 export function deleteTemplate(id: string): boolean {
@@ -470,11 +501,18 @@ export function importSiteBackup(backupJson: string): { success: boolean; templa
       INSERT OR REPLACE INTO templates (
         id, name, category, supports_photo, price_pkr, is_active,
         tagline, description, design_variant, animation_style, music_preset,
-        palette_json, artwork_url, sample_data_json, sort_order, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        palette_json, artwork_url, sample_data_json, sort_order, collection, is_featured, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     const now = new Date().toISOString();
     for (const t of data.templates) {
+      const inferredCol =
+        t.collection ||
+        (String(t.id).startsWith('lab-')
+          ? 'lab'
+          : String(t.id).startsWith('prem-')
+            ? 'premium'
+            : 'original');
       upsert.run(
         t.id,
         t.name,
@@ -491,6 +529,8 @@ export function importSiteBackup(backupJson: string): { success: boolean; templa
         t.artworkUrl ?? null,
         JSON.stringify(t.sampleData),
         t.sortOrder || 1,
+        inferredCol,
+        t.isFeatured ? 1 : 0,
         t.createdAt || now,
         now,
       );
@@ -511,6 +551,9 @@ function mapTemplateRow(row: Record<string, unknown>): InvitationTemplate {
     animationStyle: 'royal-arch' as AnimationStyle,
     musicPreset: 'wedding-sitar-harp' as MusicPreset,
   };
+  const inferredCol =
+    (row.collection ? String(row.collection) : '') ||
+    (id.startsWith('lab-') ? 'lab' : id.startsWith('prem-') ? 'premium' : 'original');
   return {
     id,
     name: String(row.name),
@@ -527,6 +570,8 @@ function mapTemplateRow(row: Record<string, unknown>): InvitationTemplate {
     artworkUrl: row.artwork_url ? String(row.artwork_url) : null,
     sampleData: JSON.parse(String(row.sample_data_json)),
     sortOrder: Number(row.sort_order),
+    collection: inferredCol,
+    isFeatured: Number(row.is_featured) === 1,
   };
 }
 
@@ -563,6 +608,17 @@ export function getSettings(): SiteSettings {
   return {
     ...DEFAULT_SETTINGS,
     ...parsed,
+    heroEyebrow: parsed.heroEyebrow || DEFAULT_SETTINGS.heroEyebrow,
+    heroHeading: parsed.heroHeading || DEFAULT_SETTINGS.heroHeading,
+    heroSubheading: parsed.heroSubheading || DEFAULT_SETTINGS.heroSubheading,
+    categoriesEyebrow: parsed.categoriesEyebrow || DEFAULT_SETTINGS.categoriesEyebrow,
+    categoriesHeading: parsed.categoriesHeading || DEFAULT_SETTINGS.categoriesHeading,
+    featuredEyebrow: parsed.featuredEyebrow || DEFAULT_SETTINGS.featuredEyebrow,
+    featuredHeading: parsed.featuredHeading || DEFAULT_SETTINGS.featuredHeading,
+    categories:
+      Array.isArray(parsed.categories) && parsed.categories.length > 0
+        ? parsed.categories
+        : DEFAULT_SETTINGS.categories,
     collections:
       Array.isArray(parsed.collections) && parsed.collections.length > 0
         ? parsed.collections
@@ -606,19 +662,21 @@ export function getTemplateById(id: string, includeInactive = false): Invitation
   return row ? mapTemplateRow(row) : null;
 }
 
-export function createTemplate(input: Omit<InvitationTemplate, 'sortOrder'>): InvitationTemplate {
+export function createTemplate(
+  input: Omit<InvitationTemplate, 'sortOrder'> & { sortOrder?: number },
+): InvitationTemplate {
   const now = new Date().toISOString();
   const maxSortRow = db.prepare('SELECT COALESCE(MAX(sort_order), 0) as maxSort FROM templates').get() as {
     maxSort: number;
   };
-  const sortOrder = Number(maxSortRow.maxSort) + 1;
+  const sortOrder = input.sortOrder ?? Number(maxSortRow.maxSort) + 1;
 
   db.prepare(`
     INSERT INTO templates (
       id, name, category, supports_photo, price_pkr, is_active,
       tagline, description, design_variant, animation_style, music_preset,
-      palette_json, artwork_url, sample_data_json, sort_order, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      palette_json, artwork_url, sample_data_json, sort_order, collection, is_featured, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     input.id,
     input.name,
@@ -635,6 +693,8 @@ export function createTemplate(input: Omit<InvitationTemplate, 'sortOrder'>): In
     input.artworkUrl ?? null,
     JSON.stringify(input.sampleData),
     sortOrder,
+    input.collection || 'original',
+    input.isFeatured ? 1 : 0,
     now,
     now,
   );
@@ -644,7 +704,7 @@ export function createTemplate(input: Omit<InvitationTemplate, 'sortOrder'>): In
 
 export function updateTemplate(
   id: string,
-  patch: Partial<Omit<InvitationTemplate, 'id' | 'sortOrder'>>,
+  patch: Partial<Omit<InvitationTemplate, 'id'>>,
 ): InvitationTemplate | null {
   const existing = getTemplateById(id, true);
   if (!existing) return null;
@@ -654,13 +714,17 @@ export function updateTemplate(
     artworkUrl: patch.artworkUrl !== undefined ? patch.artworkUrl : existing.artworkUrl,
     palette: patch.palette ? { ...existing.palette, ...patch.palette } : existing.palette,
     sampleData: patch.sampleData ? { ...existing.sampleData, ...patch.sampleData } : existing.sampleData,
+    sortOrder: patch.sortOrder !== undefined ? patch.sortOrder : existing.sortOrder,
+    collection: patch.collection !== undefined ? patch.collection : existing.collection,
+    isFeatured: patch.isFeatured !== undefined ? patch.isFeatured : existing.isFeatured,
   };
   const now = new Date().toISOString();
   db.prepare(`
     UPDATE templates SET
       name = ?, category = ?, supports_photo = ?, price_pkr = ?, is_active = ?,
       tagline = ?, description = ?, design_variant = ?, animation_style = ?,
-      music_preset = ?, palette_json = ?, artwork_url = ?, sample_data_json = ?, updated_at = ?
+      music_preset = ?, palette_json = ?, artwork_url = ?, sample_data_json = ?,
+      sort_order = ?, collection = ?, is_featured = ?, updated_at = ?
     WHERE id = ?
   `).run(
     merged.name,
@@ -676,6 +740,9 @@ export function updateTemplate(
     JSON.stringify(merged.palette),
     merged.artworkUrl ?? null,
     JSON.stringify(merged.sampleData),
+    merged.sortOrder,
+    merged.collection || 'original',
+    merged.isFeatured ? 1 : 0,
     now,
     id,
   );

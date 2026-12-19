@@ -102,7 +102,7 @@ export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
 
   if (fullPagePreview) {
     return (
-      <div className="fixed inset-0 z-[90] overflow-y-auto bg-[#090608] flex flex-col items-center justify-center p-0 sm:p-6">
+      <div className="fixed inset-0 z-[90] overflow-y-auto bg-[#090608] flex flex-col items-center justify-center p-0">
         <button
           type="button"
           onClick={() => setFullPagePreview(false)}
@@ -133,6 +133,7 @@ export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
               showMusicControls
               startOpened={false}
               fullPage
+              onToggleExpand={() => setFullPagePreview(false)}
             />
           )}
         </div>

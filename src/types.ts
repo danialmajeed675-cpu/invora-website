@@ -109,6 +109,16 @@ export interface CollectionConfig {
   description?: string;
 }
 
+export interface CategoryConfig {
+  id: InvitationCategory;
+  name: string;
+  description: string;
+  catalogTitle: string;
+  catalogSubtitle: string;
+  displayOrder: number;
+  showOnHomepage: boolean;
+}
+
 export interface InvitationTemplate {
   id: string;
   name: string;
@@ -152,6 +162,14 @@ export interface SiteSettings {
   bankAccountTitle: string;
   bankAccountNumber: string;
   bankIban: string;
+  heroEyebrow: string;
+  heroHeading: string;
+  heroSubheading: string;
+  categoriesEyebrow: string;
+  categoriesHeading: string;
+  featuredEyebrow: string;
+  featuredHeading: string;
+  categories: CategoryConfig[];
   collections: CollectionConfig[];
   categoryPricing: Record<InvitationCategory, CategoryPricingConfig>;
   experience: ExperienceSettings;
