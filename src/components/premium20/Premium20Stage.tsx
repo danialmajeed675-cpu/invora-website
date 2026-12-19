@@ -84,7 +84,7 @@ export const Premium20Stage: React.FC<Premium20StageProps> = ({
 }) => {
   const [phase, setPhase] = useState<'sealed' | 'opening' | 'open'>(startOpen ? 'open' : 'sealed');
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(true);
   const [burstKey, setBurstKey] = useState(0);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -106,6 +106,7 @@ export const Premium20Stage: React.FC<Premium20StageProps> = ({
   useEffect(() => {
     setPhase(startOpen ? 'open' : 'sealed');
     setPaused(false);
+    musicEngine.setMuted(muted);
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [template.id, startOpen]);
 
@@ -147,6 +148,10 @@ export const Premium20Stage: React.FC<Premium20StageProps> = ({
     const next = !muted;
     setMuted(next);
     musicEngine.setMuted(next);
+    if (!next && phase !== 'sealed' && !musicEngine.getIsPlaying()) {
+      musicEngine.start(template.musicPreset, 0.28);
+      musicEngine.setMuted(false);
+    }
   };
 
   const isOpening = phase === 'opening' || phase === 'open';

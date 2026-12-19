@@ -136,7 +136,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   onTemplatesChanged,
   onSettingsChanged,
 }) => {
-  const [activeTab, setActiveTab] = useState<'orders' | 'templates' | 'settings'>('orders');
+  const [activeTab, setActiveTab] = useState<
+    'dashboard' | 'orders' | 'templates' | 'categories' | 'collections' | 'settings' | 'backup'
+  >('dashboard');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
@@ -169,7 +171,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const [newTplName, setNewTplName] = useState('');
   const [newTplCategory, setNewTplCategory] = useState<InvitationCategory>('Party');
   const [newTplSupportsPhoto, setNewTplSupportsPhoto] = useState(false);
-  const [newTplPrice, setNewTplPrice] = useState(700);
+  const [newTplPrice, setNewTplPrice] = useState(1500);
   const [newTplTagline, setNewTplTagline] = useState('');
   const [newTplDescription, setNewTplDescription] = useState('');
   const [newTplVariant, setNewTplVariant] = useState('ann-blush-sonnet');
@@ -180,9 +182,22 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
   // Edit Existing Template Drawer/Modal
   const [editingTpl, setEditingTpl] = useState<InvitationTemplate | null>(null);
+  const [confirmDeleteTplId, setConfirmDeleteTplId] = useState<string | null>(null);
 
-  // Settings Sync Option
+  // Settings Sync & Validation State
   const [syncCategoryPrices, setSyncCategoryPrices] = useState(true);
+  const [allowLowPriceOverride, setAllowLowPriceOverride] = useState(false);
+
+  // New Collection Inline Form State
+  const [newColId, setNewColId] = useState('');
+  const [newColName, setNewColName] = useState('');
+  const [newColLabel, setNewColLabel] = useState('');
+
+  // Change Password State
+  const [curPassword, setCurPassword] = useState('');
+  const [nextPassword, setNextPassword] = useState('');
+  const [confirmNextPassword, setConfirmNextPassword] = useState('');
+  const [pwBusy, setPwBusy] = useState(false);
 
   const showNotice = (msg: string) => {
     setToast(msg);
@@ -193,6 +208,62 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     await navigator.clipboard.writeText(val);
     setCopiedId(key);
     setTimeout(() => setCopiedId(null), 1800);
+  };
+
+  const validatePriceRule = (price: number): string | null => {
+    if ((price === 650 || price < 1500) && !allowLowPriceOverride) {
+      return `Price cannot be 650 or below PKR 1,500 (entered PKR ${price}). Enable "Allow price below PKR 1,500 override" if you deliberately want this price.`;
+    }
+    return null;
+  };
+
+  const handleDeleteTemplate = async (id: string) => {
+    setBusyAction(true);
+    try {
+      await api.deleteTemplate(token, id);
+      setConfirmDeleteTplId(null);
+      showNotice('Design deleted successfully.');
+      await loadData();
+      onTemplatesChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete template.');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleDownloadBackup = async () => {
+    try {
+      const res = await fetch('/api/admin/backup', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error('Failed to download backup.');
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `invora-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+      showNotice('Backup downloaded successfully.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Download failed.');
+    }
+  };
+
+  const handleRestoreBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = await api.restoreBackup(token, text);
+      showNotice(`Backup restored successfully! ${res.templateCount} templates loaded.`);
+      await loadData();
+      onTemplatesChanged();
+      onSettingsChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Restore failed.');
+    }
   };
 
   const loadData = useCallback(async () => {
@@ -348,6 +419,11 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
 
   const handleCreateTemplate = async (e: React.FormEvent) => {
     e.preventDefault();
+    const priceErr = validatePriceRule(Number(newTplPrice));
+    if (priceErr) {
+      setError(priceErr);
+      return;
+    }
     setBusyAction(true);
     try {
       const baseSample = templates[0]?.sampleData || {
@@ -422,6 +498,11 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const handleSaveEditedTemplate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingTpl) return;
+    const priceErr = validatePriceRule(Number(editingTpl.pricePkr));
+    if (priceErr) {
+      setError(priceErr);
+      return;
+    }
     setBusyAction(true);
     try {
       await api.updateTemplate(token, editingTpl.id, {
@@ -453,6 +534,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     tpl: InvitationTemplate,
     patch: Partial<{ pricePkr: number; isActive: boolean }>,
   ) => {
+    if (patch.pricePkr !== undefined) {
+      const priceErr = validatePriceRule(Number(patch.pricePkr));
+      if (priceErr) {
+        setError(priceErr);
+        return;
+      }
+    }
     try {
       await api.updateTemplate(token, tpl.id, patch);
       await loadData();
@@ -472,8 +560,17 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
     telegramUsername: raw.telegramUsername.trim().replace(/^@+/, '').replace(/\s+/g, ''),
   });
 
+  const hasWhatsappMismatch = (s: SiteSettings | null): boolean => {
+    if (!s) return false;
+    return s.whatsappDisplay.replace(/[^0-9]/g, '') !== s.whatsappNumber.replace(/[^0-9]/g, '');
+  };
+
   const handleSaveSupportSettings = async () => {
     if (!settings) return;
+    if (hasWhatsappMismatch(settings)) {
+      setError('Warning: WhatsApp Display Number and WhatsApp Link Number digits do not match. Update both to match before saving.');
+      return;
+    }
     setBusyAction(true);
     setError('');
     try {
@@ -492,6 +589,22 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!settings) return;
+    if (hasWhatsappMismatch(settings)) {
+      setError('Warning: WhatsApp Display Number and WhatsApp Link Number digits do not match. Update both to match before saving.');
+      return;
+    }
+    for (const [cat, cfg] of Object.entries(settings.categoryPricing)) {
+      const errStd = validatePriceRule(cfg.standard);
+      if (errStd) {
+        setError(`${cat} Standard: ${errStd}`);
+        return;
+      }
+      const errPhoto = validatePriceRule(cfg.photo);
+      if (errPhoto) {
+        setError(`${cat} Photo: ${errPhoto}`);
+        return;
+      }
+    }
     setBusyAction(true);
     setError('');
     try {
@@ -506,6 +619,31 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
       setError(err instanceof Error ? err.message : 'Could not save settings.');
     } finally {
       setBusyAction(false);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (nextPassword.length < 8) {
+      setError('New password must be at least 8 characters.');
+      return;
+    }
+    if (nextPassword !== confirmNextPassword) {
+      setError('New password and confirmation do not match.');
+      return;
+    }
+    setPwBusy(true);
+    try {
+      await api.changeAdminPassword(token, curPassword, nextPassword);
+      setCurPassword('');
+      setNextPassword('');
+      setConfirmNextPassword('');
+      showNotice('Admin password updated successfully.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update password.');
+    } finally {
+      setPwBusy(false);
     }
   };
 
@@ -597,9 +735,13 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
           <div className="flex items-center gap-1 p-1 bg-[#EAE3D5] rounded-lg">
             {(
               [
-                { id: 'orders', label: 'Orders & Review' },
-                { id: 'templates', label: 'Templates & Pricing' },
-                { id: 'settings', label: 'Settings, Pricing & Experience' },
+                { id: 'dashboard', label: 'Dashboard & Checklist' },
+                { id: 'orders', label: 'Orders' },
+                { id: 'templates', label: 'Designs (CRUD)' },
+                { id: 'categories', label: 'Categories' },
+                { id: 'collections', label: 'Collections' },
+                { id: 'settings', label: 'Website Settings' },
+                { id: 'backup', label: 'Export / Backup' },
               ] as const
             ).map((tab) => (
               <button
@@ -629,6 +771,349 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
             </button>
           )}
         </div>
+
+        {/* TAB: DASHBOARD & CHECKLIST */}
+        {activeTab === 'dashboard' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white rounded-xl border border-[#E5DCCB] p-5">
+                <div className="text-xs font-medium text-[#6B736E]">Total Designs</div>
+                <div className="mt-1 text-3xl font-semibold text-[#0E4032] tabular-nums">
+                  {templates.length}
+                </div>
+                <div className="mt-1 text-[11px] text-[#5B635E]">Target: 55 designs</div>
+              </div>
+              <div className="bg-white rounded-xl border border-[#E5DCCB] p-5">
+                <div className="text-xs font-medium text-[#6B736E]">Lowest Price</div>
+                <div className="mt-1 text-3xl font-semibold text-[#0E4032] tabular-nums">
+                  {formatPkr(templates.length > 0 ? Math.min(...templates.map((t) => t.pricePkr)) : 1500)}
+                </div>
+                <div className="mt-1 text-[11px] text-[#5B635E]">Minimum starting floor</div>
+              </div>
+              <div className="bg-white rounded-xl border border-[#E5DCCB] p-5">
+                <div className="text-xs font-medium text-[#6B736E]">Highest Price</div>
+                <div className="mt-1 text-3xl font-semibold text-[#0E4032] tabular-nums">
+                  {formatPkr(templates.length > 0 ? Math.max(...templates.map((t) => t.pricePkr)) : 5000)}
+                </div>
+                <div className="mt-1 text-[11px] text-[#5B635E]">Maximum tier price</div>
+              </div>
+              <div className="bg-white rounded-xl border border-[#E5DCCB] p-5">
+                <div className="text-xs font-medium text-[#6B736E]">Total Orders</div>
+                <div className="mt-1 text-3xl font-semibold text-[#0E4032] tabular-nums">
+                  {stats.totalOrders}
+                </div>
+                <div className="mt-1 text-[11px] text-[#5B635E]">Customer requests</div>
+              </div>
+            </div>
+
+            {/* Verification Checklist */}
+            <div className="bg-white rounded-xl border border-[#E5DCCB] p-6 space-y-4">
+              <h3 className="font-display text-xl font-semibold text-[#1D2420]">
+                Studio Health &amp; Verification Checklist
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {[
+                  {
+                    label: 'Total designs equals 55',
+                    ok: templates.length === 55,
+                    detail: `Current total: ${templates.length} templates`,
+                  },
+                  {
+                    label: 'Total designs equals sum of category counts',
+                    ok:
+                      templates.length ===
+                      ALL_CATEGORIES.reduce(
+                        (sum, cat) => sum + templates.filter((t) => t.category === cat).length,
+                        0,
+                      ),
+                    detail: `Sum across ${ALL_CATEGORIES.length} categories: ${ALL_CATEGORIES.reduce(
+                      (sum, cat) => sum + templates.filter((t) => t.category === cat).length,
+                      0,
+                    )}`,
+                  },
+                  {
+                    label: 'Starting price matches lowest design price (>= PKR 1,500)',
+                    ok: templates.length > 0 && Math.min(...templates.map((t) => t.pricePkr)) >= 1500,
+                    detail: `Lowest design price: ${formatPkr(templates.length > 0 ? Math.min(...templates.map((t) => t.pricePkr)) : 1500)}`,
+                  },
+                  {
+                    label: 'WhatsApp display number matches link number',
+                    ok: settings ? settings.whatsappDisplay.replace(/[^0-9]/g, '') === settings.whatsappNumber.replace(/[^0-9]/g, '') : false,
+                    detail: settings ? `Display: ${settings.whatsappDisplay} | Link: ${settings.whatsappNumber}` : '',
+                  },
+                  {
+                    label: 'Party category / collection is visible on homepage',
+                    ok: templates.some((t) => t.category === 'Party' && t.isActive),
+                    detail: 'Party celebration category has active designs',
+                  },
+                ].map((item, idx) => (
+                  <div
+                    key={idx}
+                    className={`p-4 rounded-xl border flex items-start gap-3 ${
+                      item.ok
+                        ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
+                        : 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
+                    }`}
+                  >
+                    <CheckCircle2 className={`w-5 h-5 shrink-0 mt-0.5 ${item.ok ? 'text-[#059669]' : 'text-[#DC2626]'}`} />
+                    <div>
+                      <div className="font-semibold text-xs">{item.label}</div>
+                      <div className="text-[11px] opacity-80 mt-0.5">{item.detail}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Category Breakdown */}
+            <div className="bg-white rounded-xl border border-[#E5DCCB] p-6 space-y-4">
+              <h3 className="font-display text-xl font-semibold text-[#1D2420]">
+                Design Count Per Category
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                {ALL_CATEGORIES.map((cat) => {
+                  const count = templates.filter((t) => t.category === cat).length;
+                  return (
+                    <div key={cat} className="p-4 rounded-xl bg-[#FAF7F2] border border-[#E5DCCB] text-center">
+                      <div className="text-xs font-semibold text-[#5B635E]">{cat}</div>
+                      <div className="mt-1 text-2xl font-bold text-[#0E4032] tabular-nums">{count}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: CATEGORIES */}
+        {activeTab === 'categories' && (
+          <div className="space-y-6">
+            <div>
+              <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
+                Categories Breakdown &amp; Pricing
+              </h2>
+              <p className="text-xs text-[#5B635E]">
+                Overview of all 6 celebration categories, active design counts, and pricing rules.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {ALL_CATEGORIES.map((cat) => {
+                const catTemplates = templates.filter((t) => t.category === cat);
+                const pricing = settings?.categoryPricing[cat] || { standard: 1500, photo: 2000 };
+                return (
+                  <div key={cat} className="bg-white rounded-xl border border-[#E5DCCB] p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-display text-xl font-semibold text-[#0E4032]">{cat}</h3>
+                      <span className="px-2.5 py-1 text-xs font-semibold bg-[#FAF7F2] border border-[#E5DCCB] rounded-md">
+                        {catTemplates.length} designs
+                      </span>
+                    </div>
+                    <div className="text-xs text-[#5B635E] space-y-1">
+                      <div>Standard Price: <strong className="font-mono">{formatPkr(pricing.standard)}</strong></div>
+                      <div>Photo-Enabled Price: <strong className="font-mono">{formatPkr(pricing.photo)}</strong></div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* TAB: COLLECTIONS */}
+        {activeTab === 'collections' && settings && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
+                  Collections Management
+                </h2>
+                <p className="text-xs text-[#5B635E]">
+                  Add, edit, or remove collections (e.g. New, Bespoke Lab, Premium, Original).
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-xl border border-[#E5DCCB] p-6 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {settings.collections.map((col, idx) => (
+                  <div key={col.id} className="p-4 rounded-xl border border-[#E5DCCB] bg-[#FAF7F2] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[11px] font-semibold text-[#6B736E]">
+                        ID: {col.id}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextCols = settings.collections.filter((_, i) => i !== idx);
+                          setSettings({ ...settings, collections: nextCols });
+                        }}
+                        className="text-[11px] font-semibold text-[#991B1B] hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#5B635E] mb-1">
+                          Collection Name
+                        </label>
+                        <input
+                          value={col.name}
+                          onChange={(e) => {
+                            const nextCols = settings.collections.map((c, i) =>
+                              i === idx ? { ...c, name: e.target.value } : c,
+                            );
+                            setSettings({ ...settings, collections: nextCols });
+                          }}
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#DCD2BF] rounded"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#5B635E] mb-1">
+                          Badge Label
+                        </label>
+                        <input
+                          value={col.label}
+                          onChange={(e) => {
+                            const nextCols = settings.collections.map((c, i) =>
+                              i === idx ? { ...c, label: e.target.value } : c,
+                            );
+                            setSettings({ ...settings, collections: nextCols });
+                          }}
+                          className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#DCD2BF] rounded"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-4 border-t border-[#E5DCCB] space-y-3">
+                <div className="text-xs font-semibold text-[#1D2420]">Add New Collection</div>
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                  <div>
+                    <label className="block text-[11px] text-[#5B635E] mb-1">Slug ID</label>
+                    <input
+                      value={newColId}
+                      onChange={(e) => setNewColId(e.target.value)}
+                      placeholder="e.g. royal-edit"
+                      className="w-full px-2.5 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-[#5B635E] mb-1">Name</label>
+                    <input
+                      value={newColName}
+                      onChange={(e) => setNewColName(e.target.value)}
+                      placeholder="e.g. Royal Edit"
+                      className="w-full px-2.5 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-[#5B635E] mb-1">Label</label>
+                    <input
+                      value={newColLabel}
+                      onChange={(e) => setNewColLabel(e.target.value)}
+                      placeholder="e.g. Limited Series"
+                      className="w-full px-2.5 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cleanId = newColId.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+                        if (!cleanId || !newColName.trim()) {
+                          setError('Enter both a collection ID and name.');
+                          return;
+                        }
+                        if (settings.collections.some((c) => c.id === cleanId)) {
+                          setError('Collection ID already exists.');
+                          return;
+                        }
+                        setSettings({
+                          ...settings,
+                          collections: [
+                            ...settings.collections,
+                            {
+                              id: cleanId,
+                              name: newColName.trim(),
+                              label: newColLabel.trim() || newColName.trim(),
+                            },
+                          ],
+                        });
+                        setNewColId('');
+                        setNewColName('');
+                        setNewColLabel('');
+                      }}
+                      className="px-3.5 py-2 text-xs font-semibold bg-[#0E4032] text-white rounded-lg cursor-pointer whitespace-nowrap"
+                    >
+                      + Add
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyAction}
+                      onClick={() => void handleSaveSupportSettings()}
+                      className="px-4 py-2 text-xs font-semibold border border-[#0E4032] text-[#0E4032] hover:bg-[#FAF7F2] rounded-lg cursor-pointer whitespace-nowrap"
+                    >
+                      Save Collections
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: BACKUP / EXPORT */}
+        {activeTab === 'backup' && (
+          <div className="space-y-6">
+            <div>
+              <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
+                Export, Import &amp; Backup
+              </h2>
+              <p className="text-xs text-[#5B635E]">
+                Download a complete JSON backup of all site settings, templates, and metadata, or restore from a previous backup file.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="bg-white rounded-xl border border-[#E5DCCB] p-6 space-y-4">
+                <h3 className="font-display text-lg font-semibold text-[#0E4032]">
+                  Download Backup
+                </h3>
+                <p className="text-xs text-[#5B635E]">
+                  Export all studio data into a securely formatted JSON file for offline storage or migration.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadBackup()}
+                  className="px-4 py-2 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg cursor-pointer"
+                >
+                  Download settings.json
+                </button>
+              </div>
+
+              <div className="bg-white rounded-xl border border-[#E5DCCB] p-6 space-y-4">
+                <h3 className="font-display text-lg font-semibold text-[#0E4032]">
+                  Restore / Import Backup
+                </h3>
+                <p className="text-xs text-[#5B635E]">
+                  Upload a previously downloaded JSON backup file to instantly restore templates and configuration.
+                </p>
+                <label className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold border border-[#0E4032] text-[#0E4032] bg-[#FAF7F2] hover:bg-[#EFE8DB] rounded-lg cursor-pointer">
+                  Upload &amp; Restore backup.json
+                  <input
+                    type="file"
+                    accept="application/json"
+                    className="hidden"
+                    onChange={(e) => void handleRestoreBackup(e)}
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* TAB 1: ORDERS & REVIEW */}
         {activeTab === 'orders' && (
@@ -923,6 +1408,17 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
               </form>
             )}
 
+            <div className="bg-white rounded-xl border border-[#E5DCCB] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <label className="inline-flex items-center gap-2 font-semibold text-[#5B635E] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={allowLowPriceOverride}
+                  onChange={(e) => setAllowLowPriceOverride(e.target.checked)}
+                />
+                Allow price below PKR 1,500 override (safety lock prevents accidental 650 or low pricing)
+              </label>
+            </div>
+
             <div className="bg-white rounded-xl border border-[#E5DCCB] overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
@@ -1005,14 +1501,44 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                         </button>
                       </td>
                       <td className="py-3 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setEditingTpl(JSON.parse(JSON.stringify(tpl)))}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[#DCD2BF] rounded-md hover:bg-[#FAF7F2] cursor-pointer"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                          Edit Template
-                        </button>
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingTpl(JSON.parse(JSON.stringify(tpl)))}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold border border-[#DCD2BF] rounded-md hover:bg-[#FAF7F2] cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            Edit
+                          </button>
+                          {confirmDeleteTplId === tpl.id ? (
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={busyAction}
+                                onClick={() => void handleDeleteTemplate(tpl.id)}
+                                className="px-2.5 py-1.5 text-xs font-semibold bg-[#991B1B] text-white rounded-md cursor-pointer"
+                              >
+                                Confirm Delete
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteTplId(null)}
+                                className="px-2 py-1.5 text-xs font-semibold border border-[#DCD2BF] rounded-md cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteTplId(tpl.id)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold border border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] rounded-md hover:bg-[#FEE2E2] cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              Delete
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -1111,13 +1637,19 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                     onChange={(e) =>
                       setSettings({ ...settings, whatsappNumber: e.target.value })
                     }
-                    placeholder="923001234567"
+                    placeholder="923086867338"
                     className="w-full px-3 py-2 text-xs font-mono border border-[#DCD2BF] rounded-lg"
                   />
                   <p className="mt-1 text-[11px] text-[#6B736E]">
-                    e.g., 923001234567 without + or spaces
+                    e.g., 923086867338 without + or spaces
                   </p>
                 </div>
+
+                {hasWhatsappMismatch(settings) && (
+                  <div className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#991B1B]">
+                    Warning: WhatsApp Display Number ({settings.whatsappDisplay}) does not match Link Number ({settings.whatsappNumber}). Please keep both numbers matching.
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold mb-1">
@@ -1174,6 +1706,28 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                       onChange={(e) =>
                         setSettings({ ...settings, supportEmail: e.target.value })
                       }
+                      className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Studio Address</label>
+                    <input
+                      value={settings.contactAddress ?? ''}
+                      onChange={(e) =>
+                        setSettings({ ...settings, contactAddress: e.target.value })
+                      }
+                      placeholder="DHA Phase 5, Lahore, Pakistan"
+                      className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Studio Hours</label>
+                    <input
+                      value={settings.contactHours ?? ''}
+                      onChange={(e) =>
+                        setSettings({ ...settings, contactHours: e.target.value })
+                      }
+                      placeholder="Mon — Sat: 10:00 AM — 9:00 PKT"
                       className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
                     />
                   </div>
@@ -1486,7 +2040,15 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                 })}
               </div>
 
-              <div className="pt-2 flex justify-end">
+              <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#5B635E] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={allowLowPriceOverride}
+                    onChange={(e) => setAllowLowPriceOverride(e.target.checked)}
+                  />
+                  Allow prices below PKR 1,500 override
+                </label>
                 <button
                   type="submit"
                   disabled={busyAction}
@@ -1495,6 +2057,66 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({
                   Save All Studio Settings
                 </button>
               </div>
+            </div>
+          </form>
+        )}
+
+        {/* Change Admin Password Card inside Settings */}
+        {activeTab === 'settings' && (
+          <form
+            onSubmit={handleChangePassword}
+            className="bg-white rounded-xl border border-[#E5DCCB] p-6 space-y-4"
+          >
+            <div>
+              <h2 className="font-display text-2xl font-semibold text-[#1D2420]">
+                Admin Password Security
+              </h2>
+              <p className="text-xs text-[#5B635E]">
+                Update your admin sign-in password (if using Railway environment variables, update ADMIN_PASSWORD in Railway Variables instead).
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-semibold mb-1">Current Password</label>
+                <input
+                  type="password"
+                  required
+                  value={curPassword}
+                  onChange={(e) => setCurPassword(e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">New Password (min 8 chars)</label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={nextPassword}
+                  onChange={(e) => setNextPassword(e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">Confirm New Password</label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={confirmNextPassword}
+                  onChange={(e) => setConfirmNextPassword(e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-[#DCD2BF] rounded-lg"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={pwBusy}
+                className="px-5 py-2 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg cursor-pointer"
+              >
+                {pwBusy ? 'Updating...' : 'Update Admin Password'}
+              </button>
             </div>
           </form>
         )}

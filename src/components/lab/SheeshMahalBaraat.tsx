@@ -37,7 +37,7 @@ export const SheeshMahalBaraat: React.FC<LabInvitationProps> = ({
   const [phase, setPhase] = useState<'doors' | 'swinging' | 'open'>(startOpen ? 'open' : 'doors');
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(true);
   const [burstKey, setBurstKey] = useState(0);
   const [petalsCount, setPetalsCount] = useState(0);
 
@@ -76,6 +76,10 @@ export const SheeshMahalBaraat: React.FC<LabInvitationProps> = ({
     const next = !muted;
     setMuted(next);
     musicEngine.setMuted(next);
+    if (!next && phase !== 'doors' && !musicEngine.getIsPlaying()) {
+      musicEngine.start('wedding-velvet-strings', 0.3);
+      musicEngine.setMuted(false);
+    }
   };
 
   const showerPetals = () => {

@@ -102,6 +102,13 @@ export interface ExperienceSettings {
   defaultMusicVolume: number;
 }
 
+export interface CollectionConfig {
+  id: string;
+  name: string;
+  label: string;
+  description?: string;
+}
+
 export interface InvitationTemplate {
   id: string;
   name: string;
@@ -118,6 +125,8 @@ export interface InvitationTemplate {
   artworkUrl?: string | null;
   sampleData: InvitationDetails;
   sortOrder: number;
+  collection?: string;
+  isFeatured?: boolean;
 }
 
 export interface CategoryPricingConfig {
@@ -133,6 +142,8 @@ export interface SiteSettings {
   telegramEnabled: boolean;
   telegramUsername: string;
   supportEmail: string;
+  contactAddress: string;
+  contactHours: string;
   jazzcashTitle: string;
   jazzcashNumber: string;
   easypaisaTitle: string;
@@ -141,6 +152,7 @@ export interface SiteSettings {
   bankAccountTitle: string;
   bankAccountNumber: string;
   bankIban: string;
+  collections: CollectionConfig[];
   categoryPricing: Record<InvitationCategory, CategoryPricingConfig>;
   experience: ExperienceSettings;
 }

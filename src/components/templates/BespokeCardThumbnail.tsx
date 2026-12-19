@@ -207,7 +207,7 @@ export const BespokeCardThumbnail: React.FC<{ template: InvitationTemplate }> = 
   const prem = PREMIUM_20_TEMPLATES.find((p) => p.id === template.id);
 
   const artwork = lab?.artwork || prem?.artwork || template.artworkUrl || '';
-  const collection = lab?.collection || prem?.collection || 'INVORA Signature';
+  const collection = lab?.collection || (prem ? `Premium · ${prem.collection}` : 'INVORA Signature');
   const openingLabel = lab?.openingLabel || prem?.openingLabel || 'Animated Reveal';
   const innerMeta = prem ? getInnerModeMeta(prem.id, prem.artwork) : null;
   const innerLabel = lab?.innerLabel || innerMeta?.label || 'Interactive Scene';

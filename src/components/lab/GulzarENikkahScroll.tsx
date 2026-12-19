@@ -41,7 +41,7 @@ export const GulzarENikkahScroll: React.FC<LabInvitationProps> = ({
 
   const [phase, setPhase] = useState<'tied' | 'unrolling' | 'open'>(startOpen ? 'open' : 'tied');
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(true);
   const [burstKey, setBurstKey] = useState(0);
   const [lotusCount, setLotusCount] = useState(3);
 
@@ -72,6 +72,10 @@ export const GulzarENikkahScroll: React.FC<LabInvitationProps> = ({
     const next = !muted;
     setMuted(next);
     musicEngine.setMuted(next);
+    if (!next && phase !== 'tied' && !musicEngine.getIsPlaying()) {
+      musicEngine.start('wedding-rose-serenade', 0.28);
+      musicEngine.setMuted(false);
+    }
   };
 
   const addLotus = () => {

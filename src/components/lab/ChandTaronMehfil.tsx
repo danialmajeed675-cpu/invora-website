@@ -35,7 +35,7 @@ export const ChandTaronMehfil: React.FC<LabInvitationProps> = ({
   const [phase, setPhase] = useState<'sealed' | 'launching' | 'open'>(startOpen ? 'open' : 'sealed');
   const [scene, setScene] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(true);
   const [burstKey, setBurstKey] = useState(0);
   const [wishLanterns, setWishLanterns] = useState<number[]>([]);
 
@@ -75,6 +75,10 @@ export const ChandTaronMehfil: React.FC<LabInvitationProps> = ({
     const next = !muted;
     setMuted(next);
     musicEngine.setMuted(next);
+    if (!next && phase !== 'sealed' && !musicEngine.getIsPlaying()) {
+      musicEngine.start('wedding-sitar-harp', 0.28);
+      musicEngine.setMuted(false);
+    }
   };
 
   const sendWishLantern = () => {

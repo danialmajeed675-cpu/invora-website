@@ -111,6 +111,34 @@ export function verifyAdminLogin(email: string, password: string): { ok: boolean
   return { ok: true, email: row.email };
 }
 
+export function changeAdminPassword(
+  email: string,
+  currentPassword: string,
+  newPassword: string,
+): { ok: boolean; error?: string } {
+  if (isEnvAdminConfigured()) {
+    return {
+      ok: false,
+      error: 'Password is managed via the ADMIN_PASSWORD environment variable on Railway.',
+    };
+  }
+  if (newPassword.length < 8) {
+    return { ok: false, error: 'New password must be at least 8 characters.' };
+  }
+  const normalizedEmail = email.trim().toLowerCase();
+  const row = db
+    .prepare('SELECT id, password_hash FROM admins WHERE LOWER(email) = ?')
+    .get(normalizedEmail) as { id: string; password_hash: string } | undefined;
+
+  if (!row || !verifyPassword(currentPassword, row.password_hash)) {
+    return { ok: false, error: 'Current password is incorrect.' };
+  }
+
+  const nextHash = hashPassword(newPassword);
+  db.prepare('UPDATE admins SET password_hash = ? WHERE id = ?').run(nextHash, row.id);
+  return { ok: true };
+}
+
 export function signSessionToken(email: string): string {
   const payload = {
     sub: email,

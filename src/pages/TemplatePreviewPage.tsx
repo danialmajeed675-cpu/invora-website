@@ -52,7 +52,7 @@ export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
   onNavigate,
 }) => {
   const [viewMode, setViewMode] = useState<'card' | 'envelope'>('envelope');
-  const [fullPagePreview, setFullPagePreview] = useState(false);
+  const [fullPagePreview, setFullPagePreview] = useState(true);
 
   useEffect(() => {
     onFullScreenChange?.(fullPagePreview);
@@ -63,6 +63,7 @@ export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
 
   useEffect(() => {
     if (!template) return;
+    setFullPagePreview(true);
     if (
       isMelaVideoStyle(template.animationStyle) ||
       (typeof window !== 'undefined' && window.location.search.includes('mode=envelope'))
@@ -113,7 +114,7 @@ export const TemplatePreviewPage: React.FC<TemplatePreviewPageProps> = ({
           }}
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Back
+          Details &amp; Order
         </button>
 
         <div className="w-full h-full flex items-center justify-center">

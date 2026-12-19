@@ -35,7 +35,7 @@ export const JashnEShamaBallroom: React.FC<LabInvitationProps> = ({
     startOpen ? 'open' : 'envelope',
   );
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(true);
   const [typedLen, setTypedLen] = useState(0);
   const [rsvp, setRsvp] = useState<'yes' | 'dua' | null>(null);
   const [burstKey, setBurstKey] = useState(0);
@@ -92,6 +92,10 @@ export const JashnEShamaBallroom: React.FC<LabInvitationProps> = ({
     const next = !muted;
     setMuted(next);
     musicEngine.setMuted(next);
+    if (!next && phase !== 'envelope' && !musicEngine.getIsPlaying()) {
+      musicEngine.start('wedding-champagne-waltz', 0.28);
+      musicEngine.setMuted(false);
+    }
   };
 
   const handleRsvp = (choice: 'yes' | 'dua') => {

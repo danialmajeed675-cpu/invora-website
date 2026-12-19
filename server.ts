@@ -25,11 +25,15 @@ import {
   updateOrderPaymentStatus,
   updateSettings,
   updateTemplate,
+  deleteTemplate,
+  exportSiteBackup,
+  importSiteBackup,
   uploadsDir,
   validateEditTokenForRead,
 } from './server/db.ts';
 import {
   bootstrapFirstAdmin,
+  changeAdminPassword,
   getAdminAuthStatus,
   requireAdmin,
   signSessionToken,
@@ -172,6 +176,16 @@ const settingsSchema = z.object({
   bankAccountTitle: z.string().trim().min(2).max(100),
   bankAccountNumber: z.string().trim().min(4).max(60),
   bankIban: z.string().trim().min(6).max(60),
+  contactAddress: z.string().trim().default('DHA Phase 5, Lahore, Pakistan'),
+  contactHours: z.string().trim().default('Mon - Sat: 10:00 AM - 8:00 PKT'),
+  collections: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      label: z.string(),
+      description: z.string().optional(),
+    }),
+  ).default([]),
   categoryPricing: z.record(
     categorySchema,
     z.object({
@@ -217,6 +231,9 @@ async function startServer() {
       telegramEnabled: s.telegramEnabled,
       telegramUsername: s.telegramUsername,
       supportEmail: s.supportEmail,
+      contactAddress: s.contactAddress,
+      contactHours: s.contactHours,
+      collections: s.collections,
       jazzcashTitle: s.jazzcashTitle,
       jazzcashNumber: s.jazzcashNumber,
       easypaisaTitle: s.easypaisaTitle,
@@ -502,6 +519,28 @@ async function startServer() {
     res.json({ email: req.adminEmail });
   });
 
+  app.post('/api/admin/change-password', requireAdmin, (req: AdminRequest, res) => {
+    const schema = z.object({
+      currentPassword: z.string().min(1).max(128),
+      newPassword: z.string().min(8).max(128),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'New password must be at least 8 characters.' });
+      return;
+    }
+    const result = changeAdminPassword(
+      req.adminEmail || '',
+      parsed.data.currentPassword,
+      parsed.data.newPassword,
+    );
+    if (!result.ok) {
+      res.status(400).json({ error: result.error || 'Could not change password.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
   // ==========================================
   // Protected Admin Operations
   // ==========================================
@@ -733,6 +772,33 @@ async function startServer() {
     }
     const updated = updateTemplate(req.params.id, parsed.data);
     res.json({ template: updated });
+  });
+
+  app.delete('/api/admin/templates/:id', requireAdmin, (req, res) => {
+    const existing = getTemplateById(req.params.id, true);
+    if (!existing) {
+      res.status(404).json({ error: 'Template not found.' });
+      return;
+    }
+    deleteTemplate(req.params.id);
+    res.json({ success: true });
+  });
+
+  app.get('/api/admin/backup', requireAdmin, (_req, res) => {
+    const backupStr = exportSiteBackup();
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Disposition', `attachment; filename=invora-backup-${new Date().toISOString().slice(0,10)}.json`);
+    res.send(backupStr);
+  });
+
+  app.post('/api/admin/restore', requireAdmin, (req, res) => {
+    try {
+      const backupJson = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+      const result = importSiteBackup(backupJson);
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid backup JSON.' });
+    }
   });
 
   // Admin Settings & Category Pricing

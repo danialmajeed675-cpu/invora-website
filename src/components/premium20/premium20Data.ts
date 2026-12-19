@@ -159,8 +159,8 @@ function makeSample(
     venueAddress,
     googleMapsUrl: `https://maps.google.com/?q=${encodeURIComponent(`${venueName} ${venueAddress}`)}`,
     message,
-    rsvpPhone: '+92 300 1234567',
-    whatsappNumber: '923001234567',
+    rsvpPhone: '+92 308 6867338',
+    whatsappNumber: '923086867338',
     fontChoice,
     events: DEFAULT_EVENTS.map((e) => ({ ...e })),
     sections: {

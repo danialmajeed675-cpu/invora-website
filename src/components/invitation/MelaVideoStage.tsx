@@ -698,7 +698,7 @@ export const MelaVideoStage: React.FC<MelaVideoStageProps> = ({
   const [preludeProgress, setPreludeProgress] = useState<number>(startOpened ? 100 : 0);
   const [paused, setPaused] = useState<boolean>(false);
   const [musicPlaying, setMusicPlaying] = useState<boolean>(false);
-  const [muted, setMuted] = useState<boolean>(false);
+  const [muted, setMuted] = useState<boolean>(true);
   const [burstKey, setBurstKey] = useState<number>(0);
 
   // Multi-tap ceremonial progress (Rose petals / Diyas / Balloons / Sky lanterns)
@@ -775,11 +775,11 @@ export const MelaVideoStage: React.FC<MelaVideoStageProps> = ({
     setPreludeProgress(0);
     setBurstKey((k) => k + 1);
 
-    if (allowMusic) {
+    if (allowMusic && !muted) {
       musicEngine.playUnlockFlourish(template.category);
       if (!musicPlaying) {
         musicEngine.start(template.musicPreset || template.category, defaultVol);
-        musicEngine.setMuted(muted);
+        musicEngine.setMuted(false);
         setMusicPlaying(true);
       }
     }
@@ -897,9 +897,9 @@ export const MelaVideoStage: React.FC<MelaVideoStageProps> = ({
       if (nextPaused && musicPlaying) {
         musicEngine.stop();
         setMusicPlaying(false);
-      } else if (!nextPaused && !musicPlaying) {
+      } else if (!nextPaused && !musicPlaying && !muted) {
         musicEngine.start(template.musicPreset || template.category, defaultVol);
-        musicEngine.setMuted(muted);
+        musicEngine.setMuted(false);
         setMusicPlaying(true);
       }
     }
@@ -909,6 +909,11 @@ export const MelaVideoStage: React.FC<MelaVideoStageProps> = ({
     const nextMuted = !muted;
     setMuted(nextMuted);
     musicEngine.setMuted(nextMuted);
+    if (!nextMuted && allowMusic && !musicPlaying && act !== 'cover') {
+      musicEngine.start(template.musicPreset || template.category, defaultVol);
+      musicEngine.setMuted(false);
+      setMusicPlaying(true);
+    }
   };
 
   const handleSendBlessing = () => {

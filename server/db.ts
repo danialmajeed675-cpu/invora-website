@@ -302,12 +302,15 @@ export function initDatabase() {
     db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('remove_signature_10_v1', '1')").run();
   }
 
-  // Strictly additive migration for the 5 Bespoke Lab + 20 Premium Collection templates (55 total).
-  // Uses INSERT OR IGNORE so NO existing template prices, edits, orders, or admin settings are ever touched.
-  const lab5Prem20 = db
-    .prepare("SELECT value FROM settings WHERE key = 'invora_lab5_prem20_v1'")
-    .get();
-  if (!lab5Prem20) {
+  // Strictly additive & self-healing sync for the 5 Bespoke Lab + 20 Premium Collection templates (55 total).
+  // Uses INSERT OR IGNORE so NO existing template prices, edits, orders, or admin settings are ever touched,
+  // even on pre-existing or restored persistent volumes (e.g., Railway DATA_DIR).
+  const existingExtraCount = (
+    db
+      .prepare("SELECT COUNT(*) as c FROM templates WHERE id LIKE 'lab-%' OR id LIKE 'prem-%'")
+      .get() as { c: number }
+  ).c;
+  if (existingExtraCount < EXTRA_25_TEMPLATES.length) {
     const insertExtra = db.prepare(`
       INSERT OR IGNORE INTO templates (
         id, name, category, supports_photo, price_pkr, is_active,
@@ -338,6 +341,162 @@ export function initDatabase() {
     }
     db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('invora_lab5_prem20_v1', '1')").run();
   }
+
+  // One-time migration: ensure no legacy template price is below 1500 PKR (only runs once so admin overrides persist)
+  const priceFloorMigrated = db
+    .prepare("SELECT value FROM settings WHERE key = 'price_floor_1500_v1'")
+    .get();
+  if (!priceFloorMigrated) {
+    db.exec('UPDATE templates SET price_pkr = 1500 WHERE price_pkr < 1500');
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('price_floor_1500_v1', '1')").run();
+  }
+
+  // One-time migration: update legacy settings WhatsApp & category pricing floor
+  const waMigrated = db
+    .prepare("SELECT value FROM settings WHERE key = 'whatsapp_923086867338_v1'")
+    .get();
+  if (!waMigrated) {
+    const row = db
+      .prepare("SELECT value FROM settings WHERE key = 'site_settings'")
+      .get() as { value: string } | undefined;
+    if (row) {
+      try {
+        const parsed = JSON.parse(row.value) as Partial<SiteSettings>;
+        const next: SiteSettings = {
+          ...DEFAULT_SETTINGS,
+          ...parsed,
+          whatsappNumber:
+            !parsed.whatsappNumber || parsed.whatsappNumber === '923001234567'
+              ? DEFAULT_SETTINGS.whatsappNumber
+              : parsed.whatsappNumber,
+          whatsappDisplay:
+            !parsed.whatsappDisplay || parsed.whatsappDisplay === '+92 300 1234567'
+              ? DEFAULT_SETTINGS.whatsappDisplay
+              : parsed.whatsappDisplay,
+          collections:
+            Array.isArray(parsed.collections) && parsed.collections.length > 0
+              ? parsed.collections
+              : DEFAULT_SETTINGS.collections,
+          categoryPricing: {
+            ...DEFAULT_SETTINGS.categoryPricing,
+            ...(parsed.categoryPricing || {}),
+          },
+          experience: {
+            ...DEFAULT_SETTINGS.experience,
+            ...(parsed.experience || {}),
+          },
+        };
+        for (const cat of Object.keys(next.categoryPricing) as InvitationCategory[]) {
+          if (next.categoryPricing[cat].standard < 1500) next.categoryPricing[cat].standard = 1500;
+          if (next.categoryPricing[cat].photo < 1500) next.categoryPricing[cat].photo = 1800;
+        }
+        db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('site_settings', ?)").run(
+          JSON.stringify(next),
+        );
+      } catch {
+        // ignore invalid json
+      }
+    }
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('whatsapp_923086867338_v1', '1')").run();
+  }
+
+  // One-time migration v2: fix formatted legacy whatsappDisplay (+92 300 123 4567) & empty collections
+  const waDisplayV2 = db
+    .prepare("SELECT value FROM settings WHERE key = 'whatsapp_sync_display_v2'")
+    .get();
+  if (!waDisplayV2) {
+    const row = db
+      .prepare("SELECT value FROM settings WHERE key = 'site_settings'")
+      .get() as { value: string } | undefined;
+    if (row) {
+      try {
+        const parsed = JSON.parse(row.value) as Partial<SiteSettings>;
+        const dispDigits = (parsed.whatsappDisplay || '').replace(/[^0-9]/g, '');
+        const numDigits = (parsed.whatsappNumber || '').replace(/[^0-9]/g, '');
+        const next: SiteSettings = {
+          ...DEFAULT_SETTINGS,
+          ...parsed,
+          whatsappNumber:
+            !numDigits || numDigits === '923001234567'
+              ? DEFAULT_SETTINGS.whatsappNumber
+              : parsed.whatsappNumber!,
+          whatsappDisplay:
+            !dispDigits || dispDigits === '923001234567'
+              ? DEFAULT_SETTINGS.whatsappDisplay
+              : parsed.whatsappDisplay!,
+          collections:
+            Array.isArray(parsed.collections) && parsed.collections.length > 0
+              ? parsed.collections
+              : DEFAULT_SETTINGS.collections,
+          categoryPricing: {
+            ...DEFAULT_SETTINGS.categoryPricing,
+            ...(parsed.categoryPricing || {}),
+          },
+          experience: {
+            ...DEFAULT_SETTINGS.experience,
+            ...(parsed.experience || {}),
+          },
+        };
+        db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('site_settings', ?)").run(
+          JSON.stringify(next),
+        );
+      } catch {
+        // ignore invalid json
+      }
+    }
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('whatsapp_sync_display_v2', '1')").run();
+  }
+}
+
+export function deleteTemplate(id: string): boolean {
+  db.prepare('DELETE FROM templates WHERE id = ?').run(id);
+  return true;
+}
+
+export function exportSiteBackup(): string {
+  const settings = getSettings();
+  const templates = listTemplates(true);
+  const orders = db.prepare('SELECT * FROM orders ORDER BY created_at DESC').all();
+  return JSON.stringify({ settings, templates, orders, exportedAt: new Date().toISOString() }, null, 2);
+}
+
+export function importSiteBackup(backupJson: string): { success: boolean; templateCount: number } {
+  const data = JSON.parse(backupJson);
+  if (data.settings) {
+    updateSettings(data.settings);
+  }
+  if (Array.isArray(data.templates)) {
+    const upsert = db.prepare(`
+      INSERT OR REPLACE INTO templates (
+        id, name, category, supports_photo, price_pkr, is_active,
+        tagline, description, design_variant, animation_style, music_preset,
+        palette_json, artwork_url, sample_data_json, sort_order, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const now = new Date().toISOString();
+    for (const t of data.templates) {
+      upsert.run(
+        t.id,
+        t.name,
+        t.category,
+        t.supportsPhoto ? 1 : 0,
+        Math.max(1500, Number(t.pricePkr) || 1500),
+        t.isActive ? 1 : 0,
+        t.tagline,
+        t.description,
+        t.designVariant,
+        t.animationStyle || 'royal-arch',
+        t.musicPreset || 'wedding-sitar-harp',
+        JSON.stringify(t.palette),
+        t.artworkUrl ?? null,
+        JSON.stringify(t.sampleData),
+        t.sortOrder || 1,
+        t.createdAt || now,
+        now,
+      );
+    }
+  }
+  return { success: true, templateCount: listTemplates(true).length };
 }
 
 initDatabase();
@@ -404,6 +563,10 @@ export function getSettings(): SiteSettings {
   return {
     ...DEFAULT_SETTINGS,
     ...parsed,
+    collections:
+      Array.isArray(parsed.collections) && parsed.collections.length > 0
+        ? parsed.collections
+        : DEFAULT_SETTINGS.collections,
     categoryPricing: {
       ...DEFAULT_SETTINGS.categoryPricing,
       ...(parsed.categoryPricing || {}),

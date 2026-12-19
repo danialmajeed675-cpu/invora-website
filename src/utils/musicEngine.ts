@@ -332,7 +332,7 @@ class InvitationMusicEngine {
   private timerId: number | null = null;
   private step = 0;
   private isPlaying = false;
-  private isMuted = false;
+  private isMuted = true;
   private baseVolume = 0.28;
 
   private createReverbIR(ctx: AudioContext): AudioBuffer {
@@ -712,6 +712,10 @@ class InvitationMusicEngine {
       clearInterval(this.timerId);
       this.timerId = null;
     }
+  }
+
+  public getIsPlaying(): boolean {
+    return this.isPlaying;
   }
 
   public setMuted(muted: boolean) {

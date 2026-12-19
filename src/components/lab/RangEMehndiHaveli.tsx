@@ -40,7 +40,7 @@ export const RangEMehndiHaveli: React.FC<LabInvitationProps> = ({
 
   const [phase, setPhase] = useState<'curtains' | 'opening' | 'open'>(startOpen ? 'open' : 'curtains');
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(true);
   const [burstKey, setBurstKey] = useState(0);
   const [dholBeats, setDholBeats] = useState(0);
   const [beating, setBeating] = useState(false);
@@ -84,6 +84,10 @@ export const RangEMehndiHaveli: React.FC<LabInvitationProps> = ({
     const next = !muted;
     setMuted(next);
     musicEngine.setMuted(next);
+    if (!next && phase !== 'curtains' && !musicEngine.getIsPlaying()) {
+      musicEngine.start('mehndi-genda-dholki', 0.3);
+      musicEngine.setMuted(false);
+    }
   };
 
   const curtainsOpen = phase === 'opening' || phase === 'open';

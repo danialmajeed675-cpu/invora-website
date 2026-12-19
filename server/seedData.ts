@@ -50,12 +50,14 @@ export const TEMPLATE_EXPERIENCE_MAP: Record<
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   whatsappEnabled: true,
-  whatsappNumber: '923001234567',
+  whatsappNumber: '923086867338',
   whatsappMessage: 'Assalam-o-Alaikum Invora! I have a question about an invitation card.',
-  whatsappDisplay: '+92 300 123 4567',
+  whatsappDisplay: '+92 308 6867338',
   telegramEnabled: true,
   telegramUsername: 'invora_support',
   supportEmail: 'concierge@invora.pk',
+  contactAddress: 'DHA Phase 5, Lahore, Pakistan',
+  contactHours: 'Mon — Sat: 10:00 AM — 9:00 PKT',
   jazzcashTitle: 'INVORA Studio Pakistan',
   jazzcashNumber: '0300-1234567',
   easypaisaTitle: 'INVORA Studio Pakistan',
@@ -64,13 +66,19 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   bankAccountTitle: 'INVORA Digital Studio',
   bankAccountNumber: '0102-0108456721',
   bankIban: 'PK36MEZN0001020108456721',
+  collections: [
+    { id: 'new', name: 'New 25 Collection', label: 'New Collection' },
+    { id: 'lab', name: 'Bespoke Lab', label: 'Bespoke Lab (5)' },
+    { id: 'premium', name: 'Premium Collection', label: '20 Premium' },
+    { id: 'original', name: 'Original Studio', label: 'Original 30' },
+  ],
   categoryPricing: {
-    Wedding: { standard: 800, photo: 1000 },
-    Mehndi: { standard: 750, photo: 950 },
-    Birthday: { standard: 650, photo: 850 },
-    Engagement: { standard: 800, photo: 1000 },
-    Anniversary: { standard: 750, photo: 950 },
-    Party: { standard: 700, photo: 900 },
+    Wedding: { standard: 1500, photo: 1800 },
+    Mehndi: { standard: 1500, photo: 1800 },
+    Birthday: { standard: 1500, photo: 1800 },
+    Engagement: { standard: 1500, photo: 1800 },
+    Anniversary: { standard: 1500, photo: 1800 },
+    Party: { standard: 1500, photo: 1800 },
   },
   experience: {
     enablePetals: true,
@@ -89,7 +97,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Shahi Mughal Arch',
     category: 'Wedding',
     supportsPhoto: false,
-    pricePkr: 800,
+    pricePkr: 1500,
     tagline: 'Hand-painted Mughal arch with emerald & gold filigree',
     description:
       'A classic heirloom Nikkah and Barat suite framed by a delicate Mughal archway watercolor on textured ivory cotton paper.',
@@ -125,7 +133,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Ivory Wax & Portrait',
     category: 'Wedding',
     supportsPhoto: true,
-    pricePkr: 1000,
+    pricePkr: 1800,
     tagline: 'Asymmetric editorial portrait suite with champagne crest',
     description:
       'Showcase your engagement or couple portrait alongside sculpted editorial typography and a warm travertine ivory backdrop.',
@@ -162,7 +170,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Emerald Velvet & Foil',
     category: 'Wedding',
     supportsPhoto: false,
-    pricePkr: 800,
+    pricePkr: 1500,
     tagline: 'Deep royal emerald canvas with gilded latticework',
     description:
       'Opulent evening Barat design set on deep forest emerald with luminous champagne-gold geometric corners and double hairline framing.',
@@ -198,7 +206,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Pearl Minimalist Broadsheet',
     category: 'Wedding',
     supportsPhoto: false,
-    pricePkr: 800,
+    pricePkr: 1500,
     tagline: 'Swiss-inspired alabaster stationery with vertical date rail',
     description:
       'Refined contemporary broadsheet composition featuring generous whitespace, architectural hairlines, and timeless italic serif lettering.',
@@ -234,7 +242,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Blush Garden Cameo',
     category: 'Wedding',
     supportsPhoto: true,
-    pricePkr: 1000,
+    pricePkr: 1800,
     tagline: 'Arched couple cameo framed by romantic blush rose vines',
     description:
       'Soft blush parchment aesthetic with an arched couple photograph at the crest, surrounded by custom botanical linework.',
@@ -275,7 +283,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Genda Phool Courtyard',
     category: 'Mehndi',
     supportsPhoto: false,
-    pricePkr: 750,
+    pricePkr: 1500,
     tagline: 'Artisanal marigold & emerald paisley watercolor border',
     description:
       'Warm festive Mehndi stationery adorned with hand-painted saffron marigolds, emerald foliage, and brass paisley detailing.',
@@ -310,7 +318,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Rasm-e-Heena Mirrorwork',
     category: 'Mehndi',
     supportsPhoto: true,
-    pricePkr: 950,
+    pricePkr: 1800,
     tagline: 'Scalloped jharokha couple frame with mirrorwork motifs',
     description:
       'Celebrate the couple with a joyful scalloped photo archway inspired by Sindhi mirrorwork and rich emerald-gold accents.',
@@ -347,7 +355,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Sangeet Brass Lantern',
     category: 'Mehndi',
     supportsPhoto: false,
-    pricePkr: 750,
+    pricePkr: 1500,
     tagline: 'Midnight indigo evening canvas with glowing brass lanterns',
     description:
       'Atmospheric evening Mehndi & Sangeet card featuring suspended brass fanous illustrations and warm gold calligraphy.',
@@ -387,7 +395,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Champagne Peony Soirée',
     category: 'Birthday',
     supportsPhoto: false,
-    pricePkr: 650,
+    pricePkr: 1500,
     tagline: 'Blush peony botanicals with silk ribbon & gold leaf',
     description:
       'An ultra-refined birthday invitation with watercolor blush peonies, flowing satin ribbons, and graceful editorial typography.',
@@ -423,7 +431,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Atelier Keepsake Portrait',
     category: 'Birthday',
     supportsPhoto: true,
-    pricePkr: 850,
+    pricePkr: 1800,
     tagline: 'Framed archival portrait layout with bold milestone badge',
     description:
       'Contemporary gallery-style birthday invitation highlighting the guest of honour’s portrait in an ivory linen mat.',
@@ -460,7 +468,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Midnight Toast Edition',
     category: 'Birthday',
     supportsPhoto: false,
-    pricePkr: 650,
+    pricePkr: 1500,
     tagline: 'Obsidian evening card with art-deco champagne sunburst',
     description:
       'Sleek black-and-gold dinner soirée invitation crafted with fine geometric art-deco lines and high-contrast modern typography.',
@@ -500,7 +508,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Promise & Jasmine Crest',
     category: 'Engagement',
     supportsPhoto: false,
-    pricePkr: 800,
+    pricePkr: 1500,
     tagline: 'Intertwined gold rings & white jasmine heirloom crest',
     description:
       'Delicate pearl-ivory Engagement invitation featuring custom intertwined ring calligraphy, botanical jasmine, and classic formal phrasing.',
@@ -540,7 +548,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Heirloom Eucalyptus Crest',
     category: 'Anniversary',
     supportsPhoto: false,
-    pricePkr: 750,
+    pricePkr: 1500,
     tagline: 'Watercolor eucalyptus & ivory rose geometric wreath',
     description:
       'Dignified botanical anniversary design framing milestone dates inside an heirloom emerald and champagne-gold watercolor border.',
@@ -577,7 +585,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Golden Memoir Portrait',
     category: 'Anniversary',
     supportsPhoto: true,
-    pricePkr: 950,
+    pricePkr: 1800,
     tagline: 'Arch portrait memoir card with champagne timeline rules',
     description:
       'Celebrate enduring devotion with a cherished couple photograph paired with a refined timeline ribbon and warm ivory stationery finish.',
@@ -615,7 +623,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Blush Linen Sonnet',
     category: 'Anniversary',
     supportsPhoto: false,
-    pricePkr: 750,
+    pricePkr: 1500,
     tagline: 'Poetic asymmetrical editorial layout on blush linen',
     description:
       'Intimate and understated anniversary keepsake featuring delicate pressed-flower SVG linework and balanced editorial columns.',
@@ -655,7 +663,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Shahi Jharokha Palace Gates',
     category: 'Wedding',
     supportsPhoto: false,
-    pricePkr: 1200,
+    pricePkr: 1500,
     tagline: 'Animated Mughal palace doors opening to a glowing chandelier',
     description:
       'Signature royal animated suite where carved golden palace doors swing open to reveal a swaying chandelier, twinkling stars, and horizontal sliding details.',
@@ -691,7 +699,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Baraat Palki & Fireworks',
     category: 'Wedding',
     supportsPhoto: true,
-    pricePkr: 1400,
+    pricePkr: 1800,
     tagline: 'Animated sky fireworks, draped fairy lights & royal portrait',
     description:
       'Festive animated Baraat invitation featuring bursting golden fireworks, twinkling fairy-light strings, and your framed couple portrait.',
@@ -728,7 +736,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Chandni Fanoos Lanterns',
     category: 'Wedding',
     supportsPhoto: false,
-    pricePkr: 1200,
+    pricePkr: 1500,
     tagline: 'Rising glowing fanoos lanterns under an emerald night sky',
     description:
       'Romantic animated Walima suite adorned with gently rising brass fanoos lanterns, crescent shimmer, and floating golden petals.',
@@ -764,7 +772,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Genda Phool Swaying Courtyard',
     category: 'Mehndi',
     supportsPhoto: false,
-    pricePkr: 1150,
+    pricePkr: 1500,
     tagline: 'Swaying marigold garlands, dholki pulses & glowing diyas',
     description:
       'Vibrant Mela-style animated Mehndi courtyard featuring swinging genda phool torans, pulsing dholki accents, and warm diya radiance.',
@@ -800,7 +808,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Rangoli Dholki & Fairy Lights',
     category: 'Mehndi',
     supportsPhoto: true,
-    pricePkr: 1350,
+    pricePkr: 1800,
     tagline: 'Twinkling mela bulbs, swaying toran & portrait frame',
     description:
       'Lively animated Dholki invitation with draped blinking mela lights, floral jhoomars, and a framed couple portrait.',
@@ -837,7 +845,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Shab-e-Mehndi Fireworks',
     category: 'Mehndi',
     supportsPhoto: false,
-    pricePkr: 1150,
+    pricePkr: 1500,
     tagline: 'Bursting night fireworks & twinkling string lights',
     description:
       'Electric jamuni and tangerine animated Mehndi gala illuminated by sparkling fireworks and festive fairy-light garlands.',
@@ -873,7 +881,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Midnight Fireworks Gala',
     category: 'Birthday',
     supportsPhoto: false,
-    pricePkr: 950,
+    pricePkr: 1500,
     tagline: 'Animated celebration fireworks & sparkling starlight',
     description:
       'Showstopping animated birthday invitation packed with bursting golden fireworks, fairy lights, and midnight celebration energy.',
@@ -909,7 +917,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Wish Lanterns & Confetti',
     category: 'Birthday',
     supportsPhoto: true,
-    pricePkr: 1150,
+    pricePkr: 1800,
     tagline: 'Floating sky wish lanterns & celebratory portrait',
     description:
       'Dreamy animated birthday card featuring rising glowing wish lanterns alongside your custom portrait and horizontal location slide.',
@@ -946,7 +954,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Crystal Chandelier Soirée',
     category: 'Birthday',
     supportsPhoto: false,
-    pricePkr: 950,
+    pricePkr: 1500,
     tagline: 'Swaying golden chandelier & shimmering bokeh sparkles',
     description:
       'Glamorous berry-magenta birthday suite crowned with an animated swaying crystal chandelier and golden sparkles.',
@@ -982,7 +990,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Shahi Mangni Palace Gates',
     category: 'Engagement',
     supportsPhoto: false,
-    pricePkr: 1150,
+    pricePkr: 1500,
     tagline: 'Animated royal palace gates opening to ring ceremony',
     description:
       'Regal animated engagement invitation where carved crimson & gold palace doors open to reveal glowing twin rings.',
@@ -1018,7 +1026,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Roshni Lantern Ring Suite',
     category: 'Engagement',
     supportsPhoto: true,
-    pricePkr: 1350,
+    pricePkr: 1800,
     tagline: 'Floating sky lanterns with custom couple portrait frame',
     description:
       'Enchanting midnight sapphire animated engagement card combining rising warm fanoos lanterns with your favorite couple photograph.',
@@ -1055,7 +1063,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Sheesh Mahal Chandelier',
     category: 'Engagement',
     supportsPhoto: false,
-    pricePkr: 1150,
+    pricePkr: 1500,
     tagline: 'Swaying Sheesh Mahal chandelier on royal plum velvet',
     description:
       'Opulent animated engagement suite dressed in deep imperial plum with a gently swaying golden chandelier and shimmering sparkles.',
@@ -1091,7 +1099,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Royal Jubilee Palace Doors',
     category: 'Anniversary',
     supportsPhoto: false,
-    pricePkr: 1100,
+    pricePkr: 1500,
     tagline: 'Animated Mughal doors opening to golden milestone crest',
     description:
       'Distinguished animated anniversary invitation featuring carved palace doors opening gently around your milestone celebration.',
@@ -1128,7 +1136,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Golden Milestone Fireworks',
     category: 'Anniversary',
     supportsPhoto: true,
-    pricePkr: 1300,
+    pricePkr: 1800,
     tagline: 'Animated emerald night fireworks & keepsake portrait',
     description:
       'Joyous animated anniversary keepsake pairing bursting golden sky fireworks with a cherished couple photograph.',
@@ -1166,7 +1174,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Velvet Chandelier Waltz',
     category: 'Anniversary',
     supportsPhoto: false,
-    pricePkr: 1100,
+    pricePkr: 1500,
     tagline: 'Swaying golden chandelier on imperial wine velvet',
     description:
       'Sophisticated animated anniversary card crowned by a swaying chandelier and twinkling stardust sparkles.',
@@ -1206,7 +1214,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Angoori Haveli',
     category: 'Wedding',
     supportsPhoto: false,
-    pricePkr: 1100,
+    pricePkr: 1500,
     tagline: 'Candlelit burgundy manor courtyard draped in climbing roses',
     description:
       'An original twilight estate invitation featuring vaulted arches, hanging brass chandeliers, a tranquil mirror pool, and slow velvet seal reveal.',
@@ -1242,7 +1250,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Jharokha-e-Zari',
     category: 'Wedding',
     supportsPhoto: false,
-    pricePkr: 1150,
+    pricePkr: 1500,
     tagline: 'Carved Mughal sandstone walls, silk drapes & glowing brass sconces',
     description:
       'Hand-painted heritage palace architecture with sculpted jharokhas, warm terracotta light, and an unhurried royal mandala unveiling.',
@@ -1278,7 +1286,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Kohsar-e-Chandni',
     category: 'Wedding',
     supportsPhoto: false,
-    pricePkr: 1200,
+    pricePkr: 1500,
     tagline: 'Starry northern mountain peaks, crescent moon & lakeside lanterns',
     description:
       'Inspired by Hunza and Skardu starlit nights, this serene alpine invitation pairs deep sapphire skies with gentle ascending lantern animations.',
@@ -1314,7 +1322,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Gul-e-Nilofar',
     category: 'Engagement',
     supportsPhoto: false,
-    pricePkr: 1050,
+    pricePkr: 1500,
     tagline: 'Blush-pink lotus pond with floating diyas & white marble arches',
     description:
       'Soft fine-art watercolor scene of blooming pink lotuses and shimmering lamps reflected on still dusk water, unveiled petal by petal.',
@@ -1350,7 +1358,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Firdaus-e-Yasmeen',
     category: 'Wedding',
     supportsPhoto: false,
-    pricePkr: 1100,
+    pricePkr: 1500,
     tagline: 'Sunlit Mughal garden corridor with cypress trees & motia arches',
     description:
       'An editorial botanical sanctuary glowing with golden sunbeams, cascading white jasmine garlands, and calm emerald reflecting water.',
@@ -1386,7 +1394,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Yaqoot-e-Mehfil',
     category: 'Anniversary',
     supportsPhoto: false,
-    pricePkr: 1050,
+    pricePkr: 1500,
     tagline: 'Crimson ruby sunset terrace with billowing silk & candelabras',
     description:
       'Rich golden-hour terrace painted in deep ruby crimson and burnished rose gold, framed by fluttering silk drapes and warm flickering candles.',
@@ -1423,7 +1431,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Neelam-e-Shahi',
     category: 'Wedding',
     supportsPhoto: false,
-    pricePkr: 1200,
+    pricePkr: 1500,
     tagline: 'Midnight sapphire grand ballroom with gilded arches & chandeliers',
     description:
       'Regal navy-and-gold theatrical ballroom reveal adorned with soaring starlit windows, sparkling crystal chandeliers, and tall ivory tapers.',
@@ -1459,7 +1467,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Mor-e-Bahar',
     category: 'Mehndi',
     supportsPhoto: false,
-    pricePkr: 1050,
+    pricePkr: 1500,
     tagline: 'Opulent peacock-teal courtyard with gold filigree & floating lamps',
     description:
       'Iridescent teal, deep sapphire, and burnished antique gold blend across carved arches and glowing brass diyas you light one by one.',
@@ -1495,7 +1503,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Chinar-e-Noor',
     category: 'Anniversary',
     supportsPhoto: false,
-    pricePkr: 1050,
+    pricePkr: 1500,
     tagline: 'Enchanted twilight grove with glowing fairy lights & stone arch',
     description:
       'Ancient olive and emerald chinar trees arched overhead with cascading warm golden lights and fireflies gently drifting through evening mist.',
@@ -1532,7 +1540,7 @@ export const SEED_TEMPLATES: Omit<InvitationTemplate, 'isActive' | 'animationSty
     name: 'Afsana-e-Qila',
     category: 'Birthday',
     supportsPhoto: false,
-    pricePkr: 1000,
+    pricePkr: 1500,
     tagline: 'Fairytale twilight castle reflected over calm water with fireworks',
     description:
       'Storybook stone castle glowing warmly at lavender-indigo dusk while interactive golden sky-rockets illuminate the celebration.',

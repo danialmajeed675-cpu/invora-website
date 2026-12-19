@@ -44,9 +44,14 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   fixedCategory,
   onNavigate,
 }) => {
-  const [selectedCategory, setSelectedCategory] = useState<InvitationCategory | 'All'>(
-    fixedCategory || 'All',
-  );
+  const [selectedCategory, setSelectedCategory] = useState<InvitationCategory | 'All'>(() => {
+    if (fixedCategory) return fixedCategory;
+    if (typeof window !== 'undefined') {
+      const c = new URLSearchParams(window.location.search).get('category') as InvitationCategory | null;
+      if (c && ALL_CATEGORIES.includes(c)) return c;
+    }
+    return 'All';
+  });
   const [collectionFilter, setCollectionFilter] = useState<'all' | 'new' | 'lab' | 'premium' | 'classic'>(() => {
     if (typeof window !== 'undefined') {
       const p = new URLSearchParams(window.location.search).get('collection');
@@ -93,10 +98,35 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const premCount = templates.filter((t) => t.id.startsWith('prem-')).length;
   const classicCount = templates.length - newCount;
 
+  const dynamicTitle = (() => {
+    if (fixedCategory) return CATEGORY_HEADINGS[fixedCategory].title;
+    if (selectedCategory !== 'All' && collectionFilter === 'all') {
+      return `${filtered.length} ${selectedCategory} Designs`;
+    }
+    if (collectionFilter === 'new' && selectedCategory === 'All') {
+      return `${filtered.length} New Designs`;
+    }
+    if (collectionFilter === 'lab' && selectedCategory === 'All') {
+      return `${filtered.length} Bespoke Lab Designs`;
+    }
+    if (collectionFilter === 'premium' && selectedCategory === 'All') {
+      return `${filtered.length} Premium Designs`;
+    }
+    if (collectionFilter === 'classic' && selectedCategory === 'All') {
+      return `${filtered.length} Original Designs`;
+    }
+    if (selectedCategory !== 'All') {
+      return `${filtered.length} ${selectedCategory} Designs`;
+    }
+    return templates.length > 0
+      ? `All ${templates.length} Animated Video Invitations`
+      : 'Animated Video Invitations';
+  })();
+
   const heading = fixedCategory
     ? CATEGORY_HEADINGS[fixedCategory]
     : {
-        title: `All ${templates.length} Animated Video Invitations`,
+        title: dynamicTitle,
         subtitle:
           'Every Wedding, Mehndi, Birthday, Engagement, and Anniversary card features occasion-matched animated video scenes, live particles, and curated music.',
       };

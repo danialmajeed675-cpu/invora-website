@@ -320,4 +320,30 @@ export const api = {
         body: JSON.stringify({ ...settings, syncTemplates }),
       },
     ),
+
+  deleteTemplate: (token: string, id: string) =>
+    requestJson<{ success: boolean }>(`/api/admin/templates/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  restoreBackup: (token: string, jsonStr: string) =>
+    requestJson<{ success: boolean; templateCount: number }>('/api/admin/restore', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: jsonStr,
+    }),
+
+  changeAdminPassword: (token: string, currentPassword: string, newPassword: string) =>
+    requestJson<{ ok: boolean }>('/api/admin/change-password', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }),
 };

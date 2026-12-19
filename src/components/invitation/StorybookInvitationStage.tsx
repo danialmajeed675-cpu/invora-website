@@ -389,7 +389,7 @@ export const StorybookInvitationStage: React.FC<StorybookInvitationStageProps> =
   const [opened, setOpened] = useState(startOpened);
   const [paused, setPaused] = useState(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(true);
 
   // Scroll containers for auto-scrolling storybook films (#1, #2, #5)
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -460,10 +460,10 @@ export const StorybookInvitationStage: React.FC<StorybookInvitationStageProps> =
   );
 
   const startMusicIfAllowed = () => {
-    if (allowMusic && !musicPlaying) {
+    if (allowMusic && !musicPlaying && !muted) {
       musicEngine.playUnlockFlourish(template.category);
       musicEngine.start(template.musicPreset || template.category, defaultVol);
-      musicEngine.setMuted(muted);
+      musicEngine.setMuted(false);
       setMusicPlaying(true);
     }
   };

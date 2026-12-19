@@ -109,7 +109,14 @@ export default function App() {
   const renderPage = () => {
     const pathname = path.split('?')[0] || '/';
     if (pathname === '/' || pathname === '') {
-      return <HomePage templates={templates} settings={settings} onNavigate={navigate} />;
+      return (
+        <HomePage
+          templates={templates}
+          settings={settings}
+          loading={loadingInitial}
+          onNavigate={navigate}
+        />
+      );
     }
     if (pathname === '/invitations') {
       return <CatalogPage templates={templates} onNavigate={navigate} />;
@@ -183,7 +190,7 @@ export default function App() {
       return <CustomerEditPage token={token} settings={settings} onNavigate={navigate} />;
     }
     if (path === '/contact') {
-      return <ContactPage settings={settings} onNavigate={navigate} />;
+      return <ContactPage settings={settings} templates={templates} onNavigate={navigate} />;
     }
     if (path === '/admin/login') {
       return (
@@ -197,7 +204,14 @@ export default function App() {
         />
       );
     }
-    return <HomePage templates={templates} settings={settings} onNavigate={navigate} />;
+    return (
+      <HomePage
+        templates={templates}
+        settings={settings}
+        loading={loadingInitial}
+        onNavigate={navigate}
+      />
+    );
   };
 
   return (

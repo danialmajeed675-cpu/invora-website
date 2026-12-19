@@ -1,14 +1,15 @@
 import React from 'react';
 import { Mail, MessageCircle, Send, ShieldCheck } from 'lucide-react';
-import type { SiteSettings } from '../types';
+import type { InvitationTemplate, SiteSettings } from '../types';
 import { normalizeTelegramHref, normalizeWhatsappHref } from '../utils/api';
 
 interface ContactPageProps {
+  templates?: InvitationTemplate[];
   settings: SiteSettings | null;
   onNavigate: (path: string) => void;
 }
 
-export const ContactPage: React.FC<ContactPageProps> = ({ settings, onNavigate }) => {
+export const ContactPage: React.FC<ContactPageProps> = ({ templates, settings, onNavigate }) => {
   const showWhatsapp = Boolean(
     settings && settings.whatsappEnabled !== false && settings.whatsappNumber.trim(),
   );
@@ -95,12 +96,20 @@ export const ContactPage: React.FC<ContactPageProps> = ({ settings, onNavigate }
               <div className="font-mono text-sm font-medium text-[#1D2420]">
                 {settings.supportEmail}
               </div>
+              {settings.contactAddress && (
+                <div className="text-xs text-[#5B635E]">{settings.contactAddress}</div>
+              )}
+              {settings.contactHours && (
+                <div className="text-xs text-[#5B635E]">{settings.contactHours}</div>
+              )}
               <button
                 type="button"
                 onClick={() => onNavigate('/invitations')}
                 className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold border border-[#D4C5AA] text-[#1D2420] hover:bg-[#FAF7F2] rounded-lg transition-colors cursor-pointer"
               >
-                Browse 30 Studio Templates
+                {templates && templates.length > 0
+                  ? `Browse All ${templates.length} Designs`
+                  : 'Browse All Designs'}
               </button>
             </div>
           )}

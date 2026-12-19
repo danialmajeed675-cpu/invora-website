@@ -53,7 +53,7 @@ export const PremiumCollectionPreviewPage: React.FC<PremiumCollectionPreviewPage
   const [deviceView, setDeviceView] = useState<'mobile' | 'desktop'>('mobile');
   const [copiedSlug, setCopiedSlug] = useState(false);
   const [draftSavedToast, setDraftSavedToast] = useState(false);
-  const [fullPageOpen, setFullPageOpen] = useState(false);
+  const [fullPageOpen, setFullPageOpen] = useState(true);
 
   useEffect(() => {
     return () => musicEngine.stop();
@@ -274,7 +274,10 @@ export const PremiumCollectionPreviewPage: React.FC<PremiumCollectionPreviewPage
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => setPreviewTpl(tpl)}
+                    onClick={() => {
+                      setFullPageOpen(true);
+                      setPreviewTpl(tpl);
+                    }}
                     className="inline-flex items-center justify-center gap-1 py-2 px-2 rounded-lg border border-[#D4AF6A]/45 text-[11px] font-medium text-[#F6F0E6] hover:bg-[#D4AF6A]/15 cursor-pointer whitespace-nowrap"
                   >
                     <Eye className="w-3 h-3" />
@@ -298,11 +301,21 @@ export const PremiumCollectionPreviewPage: React.FC<PremiumCollectionPreviewPage
       {/* === LIVE PREVIEW MODAL === */}
       {previewTpl && (
         <div className="fixed inset-0 z-[95] bg-black/92 backdrop-blur-md flex items-center justify-center p-2 sm:p-6">
-          {!fullPageOpen && (
+          {fullPageOpen ? (
+            <button
+              type="button"
+              onClick={() => setFullPageOpen(false)}
+              className="fixed top-3.5 left-3.5 z-[110] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-full bg-black/75 text-white border border-white/25 backdrop-blur-md shadow-lg hover:bg-black cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back
+            </button>
+          ) : (
             <button
               type="button"
               onClick={() => {
                 setPreviewTpl(null);
+                setFullPageOpen(true);
                 musicEngine.stop();
               }}
               aria-label="Close preview"

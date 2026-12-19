@@ -1,15 +1,9 @@
 import React from 'react';
 import { ArrowRight, CheckCircle2, MessageCircle, ShieldCheck } from 'lucide-react';
 import type { InvitationCategory, InvitationTemplate, SiteSettings } from '../types';
-import { PRIMARY_CATEGORIES } from '../types';
+import { ALL_CATEGORIES } from '../types';
 import { formatPkr, normalizeWhatsappHref } from '../utils/api';
 import { InvitationCardRenderer } from '../components/templates/InvitationCardRenderer';
-
-interface HomePageProps {
-  templates: InvitationTemplate[];
-  settings: SiteSettings | null;
-  onNavigate: (path: string) => void;
-}
 
 const CATEGORY_ROUTE: Record<InvitationCategory, string> = {
   Wedding: '/wedding',
@@ -17,7 +11,7 @@ const CATEGORY_ROUTE: Record<InvitationCategory, string> = {
   Birthday: '/birthday',
   Engagement: '/engagement',
   Anniversary: '/anniversary',
-  Party: '/invitations',
+  Party: '/invitations?category=Party',
 };
 
 const CATEGORY_COPY: Record<InvitationCategory, string> = {
@@ -29,7 +23,25 @@ const CATEGORY_COPY: Record<InvitationCategory, string> = {
   Party: 'Evening dinner and celebratory gatherings.',
 };
 
-export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavigate }) => {
+
+interface HomePageProps {
+  templates: InvitationTemplate[];
+  settings: SiteSettings | null;
+  loading?: boolean;
+  onNavigate: (path: string) => void;
+}
+
+export const HomePage: React.FC<HomePageProps> = ({
+  templates,
+  settings,
+  loading = false,
+  onNavigate,
+}) => {
+  const isInitialLoading = loading && templates.length === 0;
+  const lowestPrice = templates.length ? Math.min(...templates.map((t) => t.pricePkr)) : 1500;
+  const newCount = templates.filter(
+    (t) => t.id.startsWith('lab-') || t.id.startsWith('prem-'),
+  ).length;
   const featured = [
     templates.find((t) => t.id === 'lab-chand-taron'), // Sky Lanterns & Fireworks 4-Scene Cinema
     templates.find((t) => t.id === 'lab-rang-mehndi'), // Interactive Dhol Beat & Saffron Scrapbook
@@ -61,7 +73,7 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
                 onClick={() => onNavigate('/invitations')}
                 className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
               >
-                Explore All {templates.length} Designs
+                {isInitialLoading ? 'Explore All Designs' : `Explore All ${templates.length} Designs`}
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
@@ -74,9 +86,13 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
             </div>
 
             <div className="mt-8 pt-6 border-t border-[#E5DCCB] flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#5B635E]">
-              <span>Starting from PKR 650</span>
+              <span>Starting from {formatPkr(lowestPrice)}</span>
               <span aria-hidden="true">·</span>
-              <span>{templates.length} Studio &amp; Animated Designs</span>
+              <span>
+                {isInitialLoading
+                  ? 'Studio & Animated Designs'
+                  : `${templates.length} Studio & Animated Designs`}
+              </span>
               <span aria-hidden="true">·</span>
               <span>JazzCash, Easypaisa &amp; Bank Transfer</span>
             </div>
@@ -94,7 +110,9 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
               <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-4 text-white">
                 <div>
                   <div className="text-[11px] uppercase tracking-[0.2em] text-[#EFE0BF]">
-                    {templates.length} Occasion-Matched Video Cards
+                    {isInitialLoading
+                      ? 'Occasion-Matched Video Cards'
+                      : `${templates.length} Occasion-Matched Video Cards`}
                   </div>
                   <div className="font-display text-2xl font-semibold mt-0.5">
                     Animated Video &amp; Curated Music
@@ -129,13 +147,13 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
             onClick={() => onNavigate('/invitations')}
             className="text-sm font-semibold text-[#0E4032] hover:underline inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
           >
-            View All {templates.length} Designs
+            {isInitialLoading ? 'View All Designs' : `View All ${templates.length} Designs`}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {PRIMARY_CATEGORIES.map((cat) => {
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+          {ALL_CATEGORIES.map((cat) => {
             const catTemplates = templates.filter((t) => t.category === cat);
             const minPrice = catTemplates.length
               ? Math.min(...catTemplates.map((t) => t.pricePkr))
@@ -149,7 +167,9 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
               >
                 <div>
                   <div className="flex items-center justify-between text-xs text-[#6B736E]">
-                    <span>{catTemplates.length} Designs</span>
+                    <span>
+                      {isInitialLoading ? 'Loading...' : `${catTemplates.length} Designs`}
+                    </span>
                     {minPrice > 0 && <span className="tabular-nums">From {formatPkr(minPrice)}</span>}
                   </div>
                   <h3 className="font-display text-2xl font-semibold text-[#1D2420] mt-2">
@@ -187,14 +207,14 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
                 onClick={() => onNavigate('/invitations?collection=new')}
                 className="px-4 py-2 text-xs font-semibold border border-[#B89352] bg-[#FAF4E8] text-[#6B4F1F] hover:bg-[#F3E7CE] rounded-lg transition-colors cursor-pointer"
               >
-                View All 25 New Designs
+                {isInitialLoading ? 'View All New Designs' : `View All ${newCount} New Designs`}
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('/invitations')}
                 className="px-4 py-2 text-xs font-semibold bg-[#0E4032] text-white hover:bg-[#145542] rounded-lg transition-colors cursor-pointer"
               >
-                Browse All {templates.length}
+                {isInitialLoading ? 'Browse All' : `Browse All ${templates.length}`}
               </button>
             </div>
           </div>
@@ -279,7 +299,7 @@ export const HomePage: React.FC<HomePageProps> = ({ templates, settings, onNavig
           {[
             {
               step: '01. Select & Customize',
-              body: `Choose from ${templates.length} handcrafted & animated templates, fill in your celebration details, and preview your invitation live.`,
+              body: `Choose from ${templates.length > 0 ? templates.length : 'our'} handcrafted & animated templates, fill in your celebration details, and preview your invitation live.`,
             },
             {
               step: '02. Manual PKR Payment',

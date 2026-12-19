@@ -137,7 +137,7 @@ export const AnimatedEnvelopeStage: React.FC<AnimatedEnvelopeStageProps> = ({
 }) => {
   const [phase, setPhase] = useState<StagePhase>(startOpened ? 'opened' : 'closed');
   const [musicPlaying, setMusicPlaying] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(true);
   const timersRef = useRef<number[]>([]);
 
   const enablePetals = experience?.enablePetals ?? true;
@@ -226,8 +226,9 @@ export const AnimatedEnvelopeStage: React.FC<AnimatedEnvelopeStageProps> = ({
       musicEngine.stop();
       setMusicPlaying(false);
     } else {
+      setMuted(false);
+      musicEngine.setMuted(false);
       musicEngine.start(template.musicPreset || template.category, defaultVol);
-      musicEngine.setMuted(muted);
       setMusicPlaying(true);
     }
   };
@@ -236,6 +237,10 @@ export const AnimatedEnvelopeStage: React.FC<AnimatedEnvelopeStageProps> = ({
     const next = !muted;
     setMuted(next);
     musicEngine.setMuted(next);
+    if (!next && allowMusic && !musicPlaying && phase !== 'closed') {
+      musicEngine.start(template.musicPreset || template.category, defaultVol);
+      setMusicPlaying(true);
+    }
   };
 
   const coupleHeading =
